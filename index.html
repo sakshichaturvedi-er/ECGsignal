@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Instrumentation Amplifier for ECG - Virtual Lab</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+</head>
+<body>
+<!--
+ VIRTUAL LAB: Design and Analysis of an Instrumentation Amplifier for ECG Signal Extraction
+ ALL DATA IN THIS FILE IS SIMULATED (computed from equations). It is NOT real experimental data.
+ Controls: mouse click / touch / VR controller trigger on any 3D button, or keyboard:
+   P power | 1,2 Rg-/Rg+ | 3,4 Vin-/Vin+ | 5,6 Vcm-/Vcm+ | R record | C calculate | X reset | WASD move
+-->
+<a-scene loop vr-mode-ui="enabled: true" renderer="antialias: true" background="color: #cfd8dc">
+
+  <!-- Player rig: mouse-look camera + mouse/touch cursor, and two VR laser controllers -->
+  <a-entity position="0 0 -0.9">
+    <a-entity camera look-controls wasd-controls="acceleration: 40" position="0 1.6 0"
+              cursor="rayOrigin: mouse" raycaster="objects: .clickable; far: 10"></a-entity>
+    <a-entity laser-controls="hand: left"  raycaster="objects: .clickable; far: 10"></a-entity>
+    <a-entity laser-controls="hand: right" raycaster="objects: .clickable; far: 10"></a-entity>
+  </a-entity>
+
+  <!-- Lights -->
+  <a-entity light="type: ambient; color: #ffffff; intensity: 0.7"></a-entity>
+  <a-entity light="type: point; intensity: 0.8; distance: 12" position="0 3.2 -1.5"></a-entity>
+
+  <!-- Room: floor, ceiling, walls (6 m wide, 6 m deep, 3.5 m high) -->
+  <a-box position="0 -0.05 -1" width="6" height="0.1" depth="6" color="#8d9aa0"></a-box>
+  <a-box position="0 3.55 -1" width="6" height="0.1" depth="6" color="#eceff1"></a-box>
+  <a-box position="0 1.75 -4" width="6" height="3.5" depth="0.1" color="#e8eef0"></a-box>
+  <a-box position="-3 1.75 -1" width="0.1" height="3.5" depth="6" color="#dfe7ea"></a-box>
+  <a-box position="3 1.75 -1" width="0.1" height="3.5" depth="6" color="#dfe7ea"></a-box>
+  <a-box position="0 1.75 2" width="6" height="3.5" depth="0.1" color="#dfe7ea"></a-box>
+  <a-text value="ECG INSTRUMENTATION AMPLIFIER - VIRTUAL LAB" position="0 3.38 -3.92" align="center" width="4.2" wrap-count="60" color="#0d3b66"></a-text>
+  <a-text value="SIMULATED DATA - computed from equations, NOT real experimental data" position="0 3.27 -3.92" align="center" width="4.2" wrap-count="75" color="#c0392b"></a-text>
+
+  <!-- Lab table -->
+  <a-box position="0 0.45 -2.3" width="3.4" height="0.9" depth="1" color="#6d4c41"></a-box>
+  <a-box position="0 0.91 -2.3" width="3.4" height="0.04" depth="1.02" color="#37474f"></a-box>
+
+  <!-- POWER SUPPLY (+-9 V dual rail) -->
+  <a-box position="-1.3 1.03 -2.3" width="0.6" height="0.2" depth="0.3" color="#455a64"></a-box>
+  <a-text value="DC SUPPLY +-9 V" position="-1.37 1.09 -2.149" align="center" width="0.85" color="#fff"></a-text>
+  <a-text id="psuTxt" value="0.0 V" position="-1.37 1.0 -2.149" align="center" width="0.85" color="#ffeb3b"></a-text>
+  <a-sphere id="led" radius="0.018" position="-1.56 1.1 -2.149" color="#333"></a-sphere>
+
+  <!-- ECG PATIENT SIMULATOR (source of the differential signal and 50 Hz common-mode noise) -->
+  <a-box position="-0.65 0.99 -2.3" width="0.4" height="0.14" depth="0.3" color="#90a4ae"></a-box>
+  <a-text value="ECG SIMULATOR" position="-0.65 1.07 -2.149" align="center" width="0.8" color="#111"></a-text>
+  <!-- electrode leads RA, LA, RL going to the breadboard -->
+  <a-cylinder radius="0.006" height="0.4" position="-0.24 1.0 -2.18" rotation="0 0 90" color="#e53935"></a-cylinder>
+  <a-cylinder radius="0.006" height="0.4" position="-0.24 1.0 -2.42" rotation="0 0 90" color="#fdd835"></a-cylinder>
+  <a-cylinder radius="0.006" height="0.4" position="-0.24 0.96 -2.3" rotation="0 0 90" color="#43a047"></a-cylinder>
+
+  <!-- BREADBOARD with 3-op-amp instrumentation amplifier -->
+  <a-box position="0.5 0.95 -2.3" width="1.0" height="0.04" depth="0.5" color="#f5f5f0"></a-box>
+  <a-box position="0.2 0.99 -2.18" width="0.14" height="0.04" depth="0.08" color="#111"></a-box>
+  <a-box position="0.2 0.99 -2.42" width="0.14" height="0.04" depth="0.08" color="#111"></a-box>
+  <a-box position="0.65 0.99 -2.3" width="0.14" height="0.04" depth="0.08" color="#111"></a-box>
+  <a-text value="A1" position="0.2 1.02 -2.18" rotation="-90 0 0" align="center" width="0.8" color="#fff"></a-text>
+  <a-text value="A2" position="0.2 1.02 -2.42" rotation="-90 0 0" align="center" width="0.8" color="#fff"></a-text>
+  <a-text value="A3" position="0.65 1.02 -2.3" rotation="-90 0 0" align="center" width="0.8" color="#fff"></a-text>
+  <a-box position="0.38 0.985 -2.18" width="0.06" height="0.02" depth="0.02" color="#a1887f"></a-box>
+  <a-box position="0.38 0.985 -2.42" width="0.06" height="0.02" depth="0.02" color="#a1887f"></a-box>
+  <a-text value="R1=R2=25k" position="0.38 0.96 -2.12" rotation="-90 0 0" align="center" width="0.6" color="#333"></a-text>
+  <a-box position="0.45 0.985 -2.3" width="0.06" height="0.02" depth="0.02" color="#a1887f"></a-box>
+  <a-text value="R3-R6=10k" position="0.52 0.96 -2.4" rotation="-90 0 0" align="center" width="0.6" color="#333"></a-text>
+  <a-text value="Vout" position="0.9 0.96 -2.22" rotation="-90 0 0" align="center" width="0.7" color="#333"></a-text>
+  <a-sphere radius="0.015" position="0.9 0.98 -2.3" color="#1e88e5"></a-sphere>
+  <!-- Rg selector knob (rotates when Rg changes) -->
+  <a-cylinder radius="0.05" height="0.04" position="0.3 1.0 -2.3" color="#263238">
+    <a-entity id="knob"><a-box position="0 0.025 -0.03" width="0.01" height="0.01" depth="0.05" color="#ff5252"></a-box></a-entity>
+  </a-cylinder>
+  <a-text value="Rg" position="0.3 0.96 -2.2" rotation="-90 0 0" align="center" width="0.7" color="#333"></a-text>
+
+  <!-- CONTROL PANEL (tilted, with display and buttons added by script) -->
+  <a-entity id="ctrl" position="0 1.4 -2.75" rotation="-10 0 0">
+    <a-box width="1.7" height="0.95" depth="0.05" color="#263238"></a-box>
+  </a-entity>
+</a-scene>
+
+<script>
+// ---------------- Constants (circuit values) ----------------
+const RG = [10000, 5000, 2000, 1000, 500, 200, 100, 50]; // selectable gain resistor Rg (ohm)
+const R1 = 25000;      // R1 = R2 of the input stage (ohm)
+const GBW = 1e6;       // op-amp gain-bandwidth product (Hz)
+const VSAT = 7.5;      // output saturation for +-9 V supply (V)
+const ACM0 = 1e-3;     // common-mode gain of the difference stage (resistor mismatch ~0.1 %)
+const EPS = [0.004, -0.006, 0.009, -0.003, 0.007, -0.008, 0.005, -0.004]; // simulated resistor tolerance error
+const MAXROWS = 10;
+
+// ---------------- State ----------------
+const S = { on:false, ri:0, vin:1.0, vcm:1.0, rows:[], res:null, t:0, note:'Press POWER ON to begin', lvl:'warn', until:0 };
+const fmtR = r => r >= 1000 ? (r/1000) + ' kΩ' : r + ' Ω';
+const avg = a => a.reduce((x,y)=>x+y,0)/a.length;
+function note(text, lvl){ S.note = text; S.lvl = lvl; S.until = performance.now() + 3500; }
+
+// ---------------- Physics ----------------
+// Gain of the 3 op-amp instrumentation amplifier:  G = (1 + 2*R1/Rg) * (R4/R3)  with R4/R3 = 1
+function op(){
+  const G = 1 + 2*R1/RG[S.ri];
+  const Ad = G*(1 + EPS[S.ri]);                 // actual differential gain (with tolerance error)
+  const raw = Ad*S.vin/1000;                    // unclipped output peak (V)
+  const Acm = ACM0*(1 + 0.1*Math.sin(S.ri*2.3 + 1)); // common-mode gain of the whole IA
+  return { G, Ad, raw, sat: raw > VSAT, vout: Math.min(raw, VSAT), Acm, vcmOut: Acm*S.vcm,
+           cmrr: 20*Math.log10(Ad/Acm),         // CMRR = 20 log10(Ad/Acm)
+           bw: GBW/G };                         // bandwidth = GBW / G
+}
+// Live status / warning logic
+function status(o){
+  if (o.sat) return ['OUTPUT SATURATED: Vout > ±7.5 V. Reduce Vin or gain.', 'err'];
+  if (S.vin > 5) return ['Vin above 5 mV: unusual for an ECG (normal 0.5-5 mV).', 'warn'];
+  if (S.vcm > 1.5) return ['High 50 Hz interference (Vcm > 1.5 V): check electrode contact.', 'warn'];
+  if (o.vout < 0.5) return ['Below threshold: Vout < 0.5 V, too small for ADC. Increase gain.', 'warn'];
+  return ['Operating normally.', 'ok'];
+}
+// Synthetic ECG beat (P, Q, R, S, T waves as gaussians), period 0.8 s (75 bpm); R peak = 1
+const gs = (p,m,s) => Math.exp(-((p-m)**2)/(2*s*s));
+function ecg(t){ const p = (((t%0.8)+0.8)%0.8)/0.8;
+  return .12*gs(p,.18,.025) - .10*gs(p,.30,.011) + gs(p,.33,.011) - .2*gs(p,.36,.012) + .25*gs(p,.58,.04); }
+function niceStep(x){ const e = Math.pow(10, Math.floor(Math.log10(x))), m = x/e; return (m<=1?1:m<=2?2:m<=5?5:10)*e; }
+
+// ---------------- Actions ----------------
+const A = {
+  power(){ S.on = !S.on; S.t = 0; note(S.on ? 'Power ON: ±9 V rails active' : 'Power OFF: everything stopped', S.on ? 'ok' : 'warn'); },
+  rgDn(){ if (S.ri < 7) S.ri++; else note('Maximum gain reached (Rg = 50 Ω)', 'warn'); },   // Rg -  => gain up
+  rgUp(){ if (S.ri > 0) S.ri--; else note('Minimum gain reached (Rg = 10 kΩ)', 'warn'); }, // Rg +  => gain down
+  vinDn(){ S.vin = Math.max(0.5, +(S.vin-0.5).toFixed(1)); },
+  vinUp(){ S.vin = Math.min(8, +(S.vin+0.5).toFixed(1)); },
+  vcmDn(){ S.vcm = Math.max(0, +(S.vcm-0.1).toFixed(1)); },
+  vcmUp(){ S.vcm = Math.min(2, +(S.vcm+0.1).toFixed(1)); },
+  record(){
+    if (S.rows.length >= MAXROWS) return note('Table full. Press RESET.', 'warn');
+    const o = op();
+    if (o.sat) return note('Cannot record: output saturated.', 'err');
+    if (S.vcm <= 0) return note('Set Vcm > 0 to measure CMRR.', 'warn');
+    if (S.rows.some(r => r.ri==S.ri && r.vin==S.vin && r.vcm==S.vcm)) return note('Already recorded. Change Rg or Vin.', 'warn');
+    const nz = () => 1 + (Math.random()-0.5)*0.006;            // ±0.3 % simulated meter reading noise
+    const vo = o.vout*nz(), vc = o.vcmOut*nz();
+    const gm = vo/(S.vin/1000), acm = vc/S.vcm;                // Ad = Vout/Vin, Acm = Vcm_out/Vcm_in
+    S.rows.push({ ri:S.ri, rg:RG[S.ri], g:o.G, vin:S.vin, vcm:S.vcm, vout:vo, gm, cmrr:20*Math.log10(gm/acm) });
+    S.res = null; note('Reading ' + S.rows.length + ' recorded (simulated)', 'ok');
+  },
+  calc(){
+    const R = S.rows;
+    if (R.length < 5) return note('Record at least 5 readings (8 recommended).', 'warn');
+    const err = R.map(r => Math.abs(r.gm-r.g)/r.g*100);        // % error = |Gmeas - Gtheory| / Gtheory x 100
+    const k = R.reduce((s,r)=>s+r.g*r.gm,0) / R.reduce((s,r)=>s+r.g*r.g,0); // least-squares slope Gmeas = k*Gth
+    const best = R.reduce((a,b) => b.g > a.g ? b : a);
+    S.res = { n:R.length, mean:avg(err), max:Math.max(...err), k, cm:avg(R.map(r=>r.cmrr)), gmax:best.g,
+              cmMax:best.cmrr, voutMax:best.vout, bw:GBW/best.g };
+    S.res.ok = S.res.cmMax >= 80 && best.vout >= 0.5;
+    note('Calculation done (simulated data)', 'ok');
+  },
+  reset(){ S.rows = []; S.res = null; S.ri = 0; S.vin = 1; S.vcm = 1; note('Reset: table cleared, defaults restored', 'ok'); }
+};
+// Every control except POWER is blocked while the power is OFF
+const G = f => () => { if (!S.on) return note('Power is OFF. Turn POWER ON first.', 'err'); f(); };
+const act = { power:A.power, rgDn:G(A.rgDn), rgUp:G(A.rgUp), vinDn:G(A.vinDn), vinUp:G(A.vinUp),
+              vcmDn:G(A.vcmDn), vcmUp:G(A.vcmUp), record:G(A.record), calc:G(A.calc), reset:G(A.reset) };
+// Keyboard shortcuts
+const KEYS = { KeyP:'power', Digit1:'rgDn', Digit2:'rgUp', Digit3:'vinDn', Digit4:'vinUp', Digit5:'vcmDn', Digit6:'vcmUp',
+               KeyR:'record', KeyC:'calc', KeyX:'reset' };
+window.addEventListener('keydown', e => { if (KEYS[e.code]) act[KEYS[e.code]](); });
+
+// ---------------- 3D buttons (mouse / touch / VR trigger all fire "click") ----------------
+const ctrl = document.getElementById('ctrl');
+const btns = {};
+function makeBtn(parent, id, label, x, y, w, h, color, z){
+  const b = document.createElement('a-box');
+  b.setAttribute('class', 'clickable');
+  b.setAttribute('position', `${x} ${y} ${z||0.04}`);
+  b.setAttribute('width', w); b.setAttribute('height', h); b.setAttribute('depth', 0.04);
+  b.setAttribute('material', { color, emissive:'#ffffff', emissiveIntensity:0 });
+  const t = document.createElement('a-text');
+  t.setAttribute('value', label); t.setAttribute('align', 'center');
+  t.setAttribute('width', Math.max(0.5, w*3.2)); t.setAttribute('position', '0 0 0.03'); t.setAttribute('color', '#fff');
+  b.appendChild(t);
+  // hover effect
+  b.addEventListener('mouseenter', () => { b.setAttribute('material', 'emissiveIntensity', 0.4); b.setAttribute('scale', '1.08 1.08 1.2'); });
+  b.addEventListener('mouseleave', () => { b.setAttribute('material', 'emissiveIntensity', 0);   b.setAttribute('scale', '1 1 1'); });
+  // click = mouse click, screen touch, or VR controller trigger
+  b.addEventListener('click', () => { act[id](); b.setAttribute('scale', '0.95 0.95 0.8'); setTimeout(()=>b.setAttribute('scale','1.08 1.08 1.2'), 120); });
+  parent.appendChild(b); btns[id] = b; return b;
+}
+// Row 1: setting buttons (blue = Rg, purple = Vin, orange = Vcm)
+makeBtn(ctrl, 'rgDn',  'Rg -\n[1]',  -0.62, -0.02, 0.24, 0.15, '#2d6cdf');
+makeBtn(ctrl, 'rgUp',  'Rg +\n[2]',  -0.35, -0.02, 0.24, 0.15, '#2d6cdf');
+makeBtn(ctrl, 'vinDn', 'Vin -\n[3]', -0.08, -0.02, 0.24, 0.15, '#8a4fd6');
+makeBtn(ctrl, 'vinUp', 'Vin +\n[4]',  0.19, -0.02, 0.24, 0.15, '#8a4fd6');
+makeBtn(ctrl, 'vcmDn', 'Vcm -\n[5]',  0.46, -0.02, 0.24, 0.15, '#d68a2d');
+makeBtn(ctrl, 'vcmUp', 'Vcm +\n[6]',  0.73, -0.02, 0.24, 0.15, '#d68a2d');
+// Row 2: power, record, calculate, reset
+makeBtn(ctrl, 'power',  'POWER\nON / OFF [P]', -0.58, -0.28, 0.4, 0.2, '#c62828');
+makeBtn(ctrl, 'record', 'RECORD\n[R]',          -0.14, -0.28, 0.4, 0.2, '#1e9e5a');
+makeBtn(ctrl, 'calc',   'CALCULATE\n[C]',        0.30, -0.28, 0.42, 0.2, '#128a9c');
+makeBtn(ctrl, 'reset',  'RESET\n[X]',            0.68, -0.28, 0.3, 0.2, '#6d6d6d');
+// Second power switch (rocker) on the supply front panel
+(function(){ const p = document.createElement('a-entity'); p.setAttribute('position', '-1.09 1.02 -2.13');
+  document.querySelector('a-scene').appendChild(p); makeBtn(p, 'power', 'PWR', 0, 0, 0.09, 0.07, '#c62828', 0); btns.power2 = p.firstChild; })();
+
+// ---------------- Canvas panels ----------------
+const panels = [];
+function panel(parent, pos, rot, w, h, pw, ph, draw, every){
+  const cv = document.createElement('canvas'); cv.width = pw; cv.height = ph;
+  const el = document.createElement('a-plane');
+  ['width','height'].forEach((k,i)=>el.setAttribute(k, i?h:w));
+  el.setAttribute('position', pos); el.setAttribute('rotation', rot);
+  const fr = document.createElement('a-box');                // dark frame behind the screen
+  fr.setAttribute('position', '0 0 -0.03'); fr.setAttribute('width', w+0.08); fr.setAttribute('height', h+0.08);
+  fr.setAttribute('depth', 0.04); fr.setAttribute('color', '#263238'); el.appendChild(fr);
+  const p = { cv, c:cv.getContext('2d'), draw, every, last:-1e9, tex:null, pw, ph };
+  el.addEventListener('loaded', () => { const m = el.getObject3D('mesh');
+    p.tex = new THREE.CanvasTexture(cv); m.material = new THREE.MeshBasicMaterial({ map:p.tex }); });
+  parent.appendChild(el); panels.push(p);
+}
+const scene = document.querySelector('a-scene');
+const txt = (c,s,x,y,col,size,al) => { c.fillStyle = col; c.font = (size||26) + 'px Arial'; c.textAlign = al||'left'; c.fillText(s,x,y); };
+const lvlCol = { ok:'#69f0ae', warn:'#ffd740', err:'#ff5252' };
+
+// Digital display on the control panel
+function drawMeter(c,W,H){
+  c.fillStyle = '#04120b'; c.fillRect(0,0,W,H);
+  if (!S.on){ txt(c,'POWER OFF',W/2,120,'#3a6',60,'center'); txt(c,S.note,W/2,200,lvlCol[S.lvl],30,'center'); return; }
+  const o = op();
+  txt(c,'Rg = '+fmtR(RG[S.ri]),20,50,'#fff',34);
+  txt(c,'G = 1+2R1/Rg = '+o.G.toFixed(1),330,50,'#fff',34);
+  txt(c,'BW = '+(o.bw>=1000?(o.bw/1000).toFixed(1)+' kHz':o.bw.toFixed(0)+' Hz'),760,50,'#fff',34);
+  txt(c,'Vin(pk) = '+S.vin.toFixed(1)+' mV',20,100,'#ce93d8',34);
+  txt(c,'Vcm(50 Hz) = '+S.vcm.toFixed(1)+' V',330,100,'#ffcc80',34);
+  txt(c,'CMRR = '+o.cmrr.toFixed(1)+' dB',700,100,'#80deea',34);
+  txt(c,'Vout(pk) = '+(o.vout<1?(o.vout*1000).toFixed(1)+' mV':o.vout.toFixed(3)+' V'),20,150,'#69f0ae',40);
+  const st = status(o);
+  const live = performance.now() < S.until ? [S.note,S.lvl] : st;
+  txt(c,live[0],20,205,lvlCol[live[1]],28);
+  txt(c,'SIMULATED values',W-20,255,'#999',22,'right');
+}
+// Oscilloscope: CH1 = differential input (mV), CH2 = amplifier output (V)
+function drawScope(c,W,H){
+  c.fillStyle = '#021008'; c.fillRect(0,0,W,H);
+  c.strokeStyle = '#0c3a1e'; c.lineWidth = 1;
+  for (let i=0;i<=10;i++){ c.beginPath(); c.moveTo(i*W/10,0); c.lineTo(i*W/10,H); c.stroke(); }
+  for (let j=0;j<=8;j++){ c.beginPath(); c.moveTo(0,j*H/8); c.lineTo(W,j*H/8); c.stroke(); }
+  if (!S.on){ txt(c,'NO SIGNAL - POWER OFF',W/2,H/2,'#4a6',36,'center'); return; }
+  const o = op(), T = 1.5, dv = H/8;
+  const si = niceStep(S.vin/1.8), so = niceStep(Math.max(o.vout+o.vcmOut,1e-4)/1.8);
+  const cy1 = H*0.25, cy2 = H*0.75;
+  c.lineWidth = 2;
+  [['#ffee58',cy1],['#4dd0e1',cy2]].forEach(([col,cy],k) => {
+    c.strokeStyle = col; c.beginPath();
+    for (let x=0;x<=W;x+=2){
+      const t = S.t - T + x/W*T, e = ecg(t);
+      let y;
+      if (k==0) y = cy - (S.vin*e/si)*dv;                              // input in mV
+      else { let v = o.Ad*S.vin/1000*e + o.vcmOut*Math.sin(2*Math.PI*50*t); // output = amplified ECG + residual 50 Hz
+             v = Math.max(-VSAT, Math.min(VSAT, v)); y = cy - (v/so)*dv; }
+      x==0 ? c.moveTo(x,y) : c.lineTo(x,y);
+    }
+    c.stroke();
+  });
+  txt(c,'CH1 Vin (differential): '+si+' mV/div',10,24,'#ffee58',22);
+  txt(c,'CH2 Vout: '+so+' V/div',10,H/2+26,'#4dd0e1',22);
+  txt(c,'Time: '+(T/10*1000).toFixed(0)+' ms/div   (SIMULATED SCOPE)',W-10,H-10,'#8a8',20,'right');
+  if (o.sat) txt(c,'CLIPPING',W-10,H/2+26,'#ff5252',26,'right');
+}
+// Generic log-x graph: ideal line f(G), recorded points (squares) and the present point (yellow ring)
+function drawGraph(title, ylab, y0, y1, ylog, yticks, f, fy, cyf){
+  return (c,W,H) => {
+    c.fillStyle = '#0b1a24'; c.fillRect(0,0,W,H);
+    const L=90,B=70,T=60,Rr=25, w=W-L-Rr, h=H-T-B;
+    const X = g => L + Math.log10(g)/Math.log10(2000)*w;
+    const Y = v => T + h - (ylog ? (Math.log10(v)-Math.log10(y0))/(Math.log10(y1)-Math.log10(y0)) : (v-y0)/(y1-y0))*h;
+    txt(c,title,W/2,32,'#fff',28,'center');
+    c.strokeStyle = '#27414f'; c.lineWidth = 1;
+    [1,10,100,1000].forEach(g => { c.beginPath(); c.moveTo(X(g),T); c.lineTo(X(g),T+h); c.stroke(); txt(c,g,X(g),T+h+28,'#aaa',22,'center'); });
+    yticks.forEach(v => { c.beginPath(); c.moveTo(L,Y(v)); c.lineTo(L+w,Y(v)); c.stroke(); txt(c,v,L-8,Y(v)+7,'#aaa',22,'right'); });
+    txt(c,'Theoretical gain G (log scale)',L+w/2,H-12,'#ccc',22,'center');
+    c.save(); c.translate(24,T+h/2); c.rotate(-Math.PI/2); txt(c,ylab,0,0,'#ccc',22,'center'); c.restore();
+    c.strokeStyle = '#80cbc4'; c.lineWidth = 2; c.beginPath();                 // ideal (theoretical) curve
+    for (let i=0;i<=60;i++){ const g = Math.pow(2000,i/60); const yv = Math.max(y0,Math.min(y1,f(g))); i?c.lineTo(X(g),Y(yv)):c.moveTo(X(g),Y(yv)); }
+    c.stroke();
+    c.fillStyle = '#ff9800';                                                    // recorded points
+    S.rows.forEach(r => c.fillRect(X(r.g)-7, Y(fy(r))-7, 14, 14));
+    if (S.on){ const o = op(), px = X(o.G), py = Y(Math.max(y0,Math.min(y1,cyf(o))));
+      c.strokeStyle = '#ffee58'; c.lineWidth = 4; c.beginPath(); c.arc(px,py,13,0,7); c.stroke();
+      txt(c,'present',px+18,py-14,'#ffee58',20); }
+    txt(c,'orange = recorded (simulated), line = ideal',W-Rr,T-8,'#999',18,'right');
+  };
+}
+// Observation table (10 rows)
+function drawTable(c,W,H){
+  c.fillStyle = '#f7fafc'; c.fillRect(0,0,W,H);
+  txt(c,'OBSERVATION TABLE  (simulated readings)',W/2,40,'#0d3b66',34,'center');
+  const cx = [15,95,235,380,520,660,830], hd = ['No.','Rg (Ω)','G theory','Vin (mV)','Vout (V)','G meas.','CMRR (dB)'];
+  hd.forEach((h,i)=>txt(c,h,cx[i],95,'#000',26));
+  c.fillStyle = '#0d3b66'; c.fillRect(10,105,W-20,3);
+  for (let i=0;i<MAXROWS;i++){
+    const y = 150+i*48, r = S.rows[i];
+    if (i%2==0){ c.fillStyle = '#e8f0f5'; c.fillRect(10,y-33,W-20,46); }
+    txt(c,i+1,cx[0],y,'#555',26);
+    if (r){ [fmtR(r.rg),r.g.toFixed(1),r.vin.toFixed(1),r.vout.toFixed(3),r.gm.toFixed(1),r.cmrr.toFixed(1)]
+            .forEach((v,k)=>txt(c,v,cx[k+1],y,'#111',26)); }
+  }
+}
+// Results panel
+function drawResults(c,W,H){
+  c.fillStyle = '#fffde7'; c.fillRect(0,0,W,H);
+  txt(c,'RESULTS (simulated data)',W/2,45,'#0d3b66',34,'center');
+  const R = S.res;
+  if (!R){ txt(c,'Record readings, then press',W/2,200,'#555',28,'center'); txt(c,'CALCULATE [C]',W/2,245,'#555',28,'center'); return; }
+  const L = [
+    'Readings used: '+R.n,
+    'Mean % error in gain: '+R.mean.toFixed(2)+' %',
+    'Max % error: '+R.max.toFixed(2)+' %',
+    'Slope k of Gmeas vs Gth: '+R.k.toFixed(4),
+    'Average CMRR: '+R.cm.toFixed(1)+' dB',
+    'Highest gain used: '+R.gmax.toFixed(0),
+    'CMRR at that gain: '+R.cmMax.toFixed(1)+' dB',
+    'Bandwidth = GBW/G = '+(R.bw>=1000?(R.bw/1000).toFixed(2)+' kHz':R.bw.toFixed(0)+' Hz')];
+  L.forEach((s,i)=>txt(c,s,30,110+i*52,'#111',27));
+  txt(c,R.ok?'Suitable for ECG: CMRR >= 80 dB, Vout >= 0.5 V':'NOT yet suitable: need CMRR >= 80 dB & Vout >= 0.5 V',
+      30,H-50,R.ok?'#1b8a3a':'#c62828',23);
+}
+// Instruction board
+function drawHelp(c,W,H){
+  c.fillStyle = '#e3f2fd'; c.fillRect(0,0,W,H);
+  txt(c,'PROCEDURE',W/2,48,'#0d3b66',38,'center');
+  ['1. Press POWER ON (P). Nothing works before this.','2. Set Vin = 1 mV (keys 3/4), Vcm = 1 V (keys 5/6).',
+   '3. Set Rg = 10 kΩ. Read G, Vout, CMRR on the display.','4. Press RECORD (R) to save the reading.',
+   '5. Press Rg - (key 1) to raise the gain. Record again.','6. Repeat for all 8 Rg values (10 kΩ ... 50 Ω).',
+   '7. Watch the scope: 50 Hz noise shrinks vs ECG.','8. Raise Vin to 8 mV at high gain: see saturation.',
+   '9. Press CALCULATE (C): % error, k, CMRR, BW.','10. RESET (X) to repeat the experiment.'].forEach((s,i)=>txt(c,s,25,110+i*62,'#111',24));
+  txt(c,'Formula: G = 1 + 2R1/Rg   CMRR = 20log(Ad/Acm)',25,H-120,'#0d3b66',24);
+  txt(c,'Move: W A S D + mouse | VR: point + trigger',25,H-70,'#444',22);
+  txt(c,'All values are SIMULATED, not real data.',25,H-30,'#c0392b',22);
+}
+panel(ctrl, '0 0.27 0.03', '0 0 0', 1.6, 0.43, 1000, 270, drawMeter, 100);
+panel(scene, '-2.2 1.9 -3.3', '0 28 0', 1.7, 0.98, 900, 520, drawScope, 40);
+panel(scene, '-0.75 2.72 -3.9', '0 0 0', 1.3, 0.81, 800, 500,
+  drawGraph('Graph A: measured gain vs theoretical gain','Gain measured',1,2000,true,[1,10,100,1000],g=>g,r=>r.gm,o=>o.Ad), 120);
+panel(scene, '0.75 2.72 -3.9', '0 0 0', 1.3, 0.81, 800, 500,
+  drawGraph('Graph B: CMRR vs gain','CMRR (dB)',60,130,false,[60,70,80,90,100,110,120,130],g=>20*Math.log10(g/ACM0),r=>r.cmrr,o=>o.cmrr), 120);
+panel(scene, '2.2 1.9 -3.3', '0 -28 0', 1.6, 1.12, 1000, 700, drawTable, 120);
+panel(scene, '2.93 1.7 -1.6', '0 -90 0', 1.4, 1.2, 800, 690, drawResults, 120);
+panel(scene, '-2.93 1.7 -1.6', '0 90 0', 1.5, 1.9, 800, 1000, drawHelp, 1000);
+
+// ---------------- Main loop: time, animations, redraw panels ----------------
+AFRAME.registerComponent('loop', { tick(t, dt){
+  if (S.on) S.t += dt/1000;
+  panels.forEach(p => { if (t - p.last > p.every){ p.last = t; p.draw(p.c, p.pw, p.ph); if (p.tex) p.tex.needsUpdate = true; } });
+  document.getElementById('knob').setAttribute('rotation', `0 ${-S.ri*40} 0`);          // Rg knob angle
+  document.getElementById('led').setAttribute('color', S.on ? '#00e676' : '#333');
+  document.getElementById('psuTxt').setAttribute('value', S.on ? '+9.0 V / -9.0 V' : '0.0 V');
+  ['power','power2'].forEach(k => btns[k] && btns[k].setAttribute('material', 'color', S.on ? '#2e7d32' : '#c62828'));
+}});
+</script>
+</body>
+</html>
