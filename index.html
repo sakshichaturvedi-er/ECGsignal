@@ -1,361 +1,1191 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<title>Instrumentation Amplifier for ECG - Virtual Lab</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Instrumentation Amplifier for ECG Signal Extraction — Virtual Lab</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- KaTeX for Mathematical Equations -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+
+  <!-- Chart.js for Bode & CMRR Plots -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+
+  <!-- Three.js & OrbitControls & Optional CAD Loaders for Interactive 3D Lab Model -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+
+  <!-- Virtual Lab Stylesheet -->
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<!--
- VIRTUAL LAB: Design and Analysis of an Instrumentation Amplifier for ECG Signal Extraction
- ALL DATA IN THIS FILE IS SIMULATED (computed from equations). It is NOT real experimental data.
- Controls: mouse click / touch / VR controller trigger on any 3D button, or keyboard:
-   P power | 1,2 Rg-/Rg+ | 3,4 Vin-/Vin+ | 5,6 Vcm-/Vcm+ | R record | C calculate | X reset | WASD move
--->
-<a-scene loop vr-mode-ui="enabled: true" renderer="antialias: true" background="color: #cfd8dc">
 
-  <!-- Player rig: mouse-look camera + mouse/touch cursor, and two VR laser controllers -->
-  <a-entity position="0 0 -0.9">
-    <a-entity camera look-controls wasd-controls="acceleration: 40" position="0 1.6 0"
-              cursor="rayOrigin: mouse" raycaster="objects: .clickable; far: 10"></a-entity>
-    <a-entity laser-controls="hand: left"  raycaster="objects: .clickable; far: 10"></a-entity>
-    <a-entity laser-controls="hand: right" raycaster="objects: .clickable; far: 10"></a-entity>
-  </a-entity>
+  <!-- Top Academic Strip -->
+  <div class="vl-top-strip">
+    <div>
+      <strong>Virtual Labs</strong> &nbsp;|&nbsp; Biomedical Instrumentation &amp; Analog Electronics Laboratory
+    </div>
+    <div>
+      Software-Based Educational Simulation Platform
+    </div>
+  </div>
 
-  <!-- Lights -->
-  <a-entity light="type: ambient; color: #ffffff; intensity: 0.7"></a-entity>
-  <a-entity light="type: point; intensity: 0.8; distance: 12" position="0 3.2 -1.5"></a-entity>
+  <!-- Main Virtual Labs Header -->
+  <header class="vl-header">
+    <div class="vl-brand-wrap">
+      <div class="vl-logo-box">
+        <!-- Virtual Labs Academic SVG Emblem (Blue & Orange) -->
+        <svg width="48" height="48" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Virtual Labs Emblem">
+          <rect x="2" y="2" width="60" height="60" rx="10" fill="#ffffff" stroke="#1565c0" stroke-width="3"/>
+          <path d="M10 35 H20 L25 18 L32 48 L38 26 L43 35 H54" stroke="#f37021" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="32" cy="12" r="3.5" fill="#1565c0"/>
+          <path d="M16 52 H48" stroke="#1565c0" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+        <div class="vl-logo-text">
+          <div class="vl-logo-title">Virtual <span>Labs</span></div>
+          <div class="vl-logo-subtitle">Biomedical Engineering &amp; Electronics</div>
+        </div>
+      </div>
 
-  <!-- Room: floor, ceiling, walls (6 m wide, 6 m deep, 3.5 m high) -->
-  <a-box position="0 -0.05 -1" width="6" height="0.1" depth="6" color="#8d9aa0"></a-box>
-  <a-box position="0 3.55 -1" width="6" height="0.1" depth="6" color="#eceff1"></a-box>
-  <a-box position="0 1.75 -4" width="6" height="3.5" depth="0.1" color="#e8eef0"></a-box>
-  <a-box position="-3 1.75 -1" width="0.1" height="3.5" depth="6" color="#dfe7ea"></a-box>
-  <a-box position="3 1.75 -1" width="0.1" height="3.5" depth="6" color="#dfe7ea"></a-box>
-  <a-box position="0 1.75 2" width="6" height="3.5" depth="0.1" color="#dfe7ea"></a-box>
-  <a-text value="ECG INSTRUMENTATION AMPLIFIER - VIRTUAL LAB" position="0 3.38 -3.92" align="center" width="4.2" wrap-count="60" color="#0d3b66"></a-text>
-  <a-text value="SIMULATED DATA - computed from equations, NOT real experimental data" position="0 3.27 -3.92" align="center" width="4.2" wrap-count="75" color="#c0392b"></a-text>
+      <div class="vl-header-divider"></div>
 
-  <!-- Lab table -->
-  <a-box position="0 0.45 -2.3" width="3.4" height="0.9" depth="1" color="#6d4c41"></a-box>
-  <a-box position="0 0.91 -2.3" width="3.4" height="0.04" depth="1.02" color="#37474f"></a-box>
+      <div class="vl-experiment-meta">
+        <span class="vl-lab-discipline">Experiment: Biopotential Signal Conditioning</span>
+        <span class="vl-experiment-title">Design and Analysis of an Instrumentation Amplifier for ECG Signal Extraction</span>
+      </div>
+    </div>
 
-  <!-- POWER SUPPLY (+-9 V dual rail) -->
-  <a-box position="-1.3 1.03 -2.3" width="0.6" height="0.2" depth="0.3" color="#455a64"></a-box>
-  <a-text value="DC SUPPLY +-9 V" position="-1.37 1.09 -2.149" align="center" width="0.85" color="#fff"></a-text>
-  <a-text id="psuTxt" value="0.0 V" position="-1.37 1.0 -2.149" align="center" width="0.85" color="#ffeb3b"></a-text>
-  <a-sphere id="led" radius="0.018" position="-1.56 1.1 -2.149" color="#333"></a-sphere>
+    <div class="vl-header-actions">
+      <button type="button" id="vl-mobile-menu-btn" class="vl-mobile-menu-btn">☰ Lab Menu</button>
+    </div>
+  </header>
 
-  <!-- ECG PATIENT SIMULATOR (source of the differential signal and 50 Hz common-mode noise) -->
-  <a-box position="-0.65 0.99 -2.3" width="0.4" height="0.14" depth="0.3" color="#90a4ae"></a-box>
-  <a-text value="ECG SIMULATOR" position="-0.65 1.07 -2.149" align="center" width="0.8" color="#111"></a-text>
-  <!-- electrode leads RA, LA, RL going to the breadboard -->
-  <a-cylinder radius="0.006" height="0.4" position="-0.24 1.0 -2.18" rotation="0 0 90" color="#e53935"></a-cylinder>
-  <a-cylinder radius="0.006" height="0.4" position="-0.24 1.0 -2.42" rotation="0 0 90" color="#fdd835"></a-cylinder>
-  <a-cylinder radius="0.006" height="0.4" position="-0.24 0.96 -2.3" rotation="0 0 90" color="#43a047"></a-cylinder>
+  <!-- Signature Orange Horizontal Accent Line -->
+  <div class="vl-orange-bar"></div>
 
-  <!-- BREADBOARD with 3-op-amp instrumentation amplifier -->
-  <a-box position="0.5 0.95 -2.3" width="1.0" height="0.04" depth="0.5" color="#f5f5f0"></a-box>
-  <a-box position="0.2 0.99 -2.18" width="0.14" height="0.04" depth="0.08" color="#111"></a-box>
-  <a-box position="0.2 0.99 -2.42" width="0.14" height="0.04" depth="0.08" color="#111"></a-box>
-  <a-box position="0.65 0.99 -2.3" width="0.14" height="0.04" depth="0.08" color="#111"></a-box>
-  <a-text value="A1" position="0.2 1.02 -2.18" rotation="-90 0 0" align="center" width="0.8" color="#fff"></a-text>
-  <a-text value="A2" position="0.2 1.02 -2.42" rotation="-90 0 0" align="center" width="0.8" color="#fff"></a-text>
-  <a-text value="A3" position="0.65 1.02 -2.3" rotation="-90 0 0" align="center" width="0.8" color="#fff"></a-text>
-  <a-box position="0.38 0.985 -2.18" width="0.06" height="0.02" depth="0.02" color="#a1887f"></a-box>
-  <a-box position="0.38 0.985 -2.42" width="0.06" height="0.02" depth="0.02" color="#a1887f"></a-box>
-  <a-text value="R1=R2=25k" position="0.38 0.96 -2.12" rotation="-90 0 0" align="center" width="0.6" color="#333"></a-text>
-  <a-box position="0.45 0.985 -2.3" width="0.06" height="0.02" depth="0.02" color="#a1887f"></a-box>
-  <a-text value="R3-R6=10k" position="0.52 0.96 -2.4" rotation="-90 0 0" align="center" width="0.6" color="#333"></a-text>
-  <a-text value="Vout" position="0.9 0.96 -2.22" rotation="-90 0 0" align="center" width="0.7" color="#333"></a-text>
-  <a-sphere radius="0.015" position="0.9 0.98 -2.3" color="#1e88e5"></a-sphere>
-  <!-- Rg selector knob (rotates when Rg changes) -->
-  <a-cylinder radius="0.05" height="0.04" position="0.3 1.0 -2.3" color="#263238">
-    <a-entity id="knob"><a-box position="0 0.025 -0.03" width="0.01" height="0.01" depth="0.05" color="#ff5252"></a-box></a-entity>
-  </a-cylinder>
-  <a-text value="Rg" position="0.3 0.96 -2.2" rotation="-90 0 0" align="center" width="0.7" color="#333"></a-text>
+  <!-- Breadcrumb Bar -->
+  <div class="vl-breadcrumb-bar">
+    <div class="vl-breadcrumb-trail">
+      <span>Biomedical Engineering</span>
+      <span>›</span>
+      <span>Biomedical Instrumentation Lab</span>
+      <span>›</span>
+      <span>ECG Instrumentation Amplifier</span>
+      <span>›</span>
+      <span id="vl-breadcrumb-current" class="current">Aim</span>
+    </div>
+    <div style="font-size:0.78rem;">
+      Flow: <strong>Aim → Theory → Pretest → Procedure → Simulation → Posttest → References → Feedback</strong>
+    </div>
+  </div>
 
-  <!-- CONTROL PANEL (tilted, with display and buttons added by script) -->
-  <a-entity id="ctrl" position="0 1.4 -2.75" rotation="-10 0 0">
-    <a-box width="1.7" height="0.95" depth="0.05" color="#263238"></a-box>
-  </a-entity>
-</a-scene>
+  <!-- Main Two-Column Virtual Lab Workspace -->
+  <div class="vl-workspace">
 
-<script>
-// ---------------- Constants (circuit values) ----------------
-const RG = [10000, 5000, 2000, 1000, 500, 200, 100, 50]; // selectable gain resistor Rg (ohm)
-const R1 = 25000;      // R1 = R2 of the input stage (ohm)
-const GBW = 1e6;       // op-amp gain-bandwidth product (Hz)
-const VSAT = 7.5;      // output saturation for +-9 V supply (V)
-const ACM0 = 1e-3;     // common-mode gain of the difference stage (resistor mismatch ~0.1 %)
-const EPS = [0.004, -0.006, 0.009, -0.003, 0.007, -0.008, 0.005, -0.004]; // simulated resistor tolerance error
-const MAXROWS = 10;
+    <!-- Left-Side Vertical Navigation Panel -->
+    <aside class="vl-sidebar" id="vl-sidebar" aria-label="Experiment Navigation">
+      <div class="vl-sidebar-heading">Experiment Modules</div>
+      <ul class="vl-nav-list">
+        <li class="vl-nav-item">
+          <button type="button" class="vl-nav-btn active" data-section="aim">
+            <span class="vl-nav-num">1</span> Aim
+          </button>
+        </li>
+        <li class="vl-nav-item">
+          <button type="button" class="vl-nav-btn" data-section="theory">
+            <span class="vl-nav-num">2</span> Theory
+          </button>
+        </li>
+        <li class="vl-nav-item">
+          <button type="button" class="vl-nav-btn" data-section="pretest">
+            <span class="vl-nav-num">3</span> Pretest
+          </button>
+        </li>
+        <li class="vl-nav-item">
+          <button type="button" class="vl-nav-btn" data-section="procedure">
+            <span class="vl-nav-num">4</span> Procedure
+          </button>
+        </li>
+        <li class="vl-nav-item">
+          <button type="button" class="vl-nav-btn" data-section="simulation">
+            <span class="vl-nav-num">5</span> Simulation
+          </button>
+        </li>
+        <li class="vl-nav-item">
+          <button type="button" class="vl-nav-btn" data-section="posttest">
+            <span class="vl-nav-num">6</span> Posttest
+          </button>
+        </li>
+        <li class="vl-nav-item">
+          <button type="button" class="vl-nav-btn" data-section="references">
+            <span class="vl-nav-num">7</span> References
+          </button>
+        </li>
+        <li class="vl-nav-item">
+          <button type="button" class="vl-nav-btn" data-section="feedback">
+            <span class="vl-nav-num">8</span> Feedback
+          </button>
+        </li>
+      </ul>
 
-// ---------------- State ----------------
-const S = { on:false, ri:0, vin:1.0, vcm:1.0, rows:[], res:null, t:0, note:'Press POWER ON to begin', lvl:'warn', until:0 };
-const fmtR = r => r >= 1000 ? (r/1000) + ' kΩ' : r + ' Ω';
-const avg = a => a.reduce((x,y)=>x+y,0)/a.length;
-function note(text, lvl){ S.note = text; S.lvl = lvl; S.until = performance.now() + 3500; }
+      <div class="vl-sidebar-info">
+        <h4>Key Experiment Formula</h4>
+        <div style="font-family:var(--font-mono); font-size:0.78rem; color:var(--vl-blue-dark); margin-bottom:0.35rem;">
+          G = (1 + 2R / Rg) × (R₃ / R₂)
+        </div>
+        <div>
+          Typical ECG: 0.5–4.0 mV<br>
+          Target CMRR: &gt; 90 dB<br>
+          Passband: 0.05–150 Hz
+        </div>
+      </div>
+    </aside>
 
-// ---------------- Physics ----------------
-// Gain of the 3 op-amp instrumentation amplifier:  G = (1 + 2*R1/Rg) * (R4/R3)  with R4/R3 = 1
-function op(){
-  const G = 1 + 2*R1/RG[S.ri];
-  const Ad = G*(1 + EPS[S.ri]);                 // actual differential gain (with tolerance error)
-  const raw = Ad*S.vin/1000;                    // unclipped output peak (V)
-  const Acm = ACM0*(1 + 0.1*Math.sin(S.ri*2.3 + 1)); // common-mode gain of the whole IA
-  return { G, Ad, raw, sat: raw > VSAT, vout: Math.min(raw, VSAT), Acm, vcmOut: Acm*S.vcm,
-           cmrr: 20*Math.log10(Ad/Acm),         // CMRR = 20 log10(Ad/Acm)
-           bw: GBW/G };                         // bandwidth = GBW / G
-}
-// Live status / warning logic
-function status(o){
-  if (o.sat) return ['OUTPUT SATURATED: Vout > ±7.5 V. Reduce Vin or gain.', 'err'];
-  if (S.vin > 5) return ['Vin above 5 mV: unusual for an ECG (normal 0.5-5 mV).', 'warn'];
-  if (S.vcm > 1.5) return ['High 50 Hz interference (Vcm > 1.5 V): check electrode contact.', 'warn'];
-  if (o.vout < 0.5) return ['Below threshold: Vout < 0.5 V, too small for ADC. Increase gain.', 'warn'];
-  return ['Operating normally.', 'ok'];
-}
-// Synthetic ECG beat (P, Q, R, S, T waves as gaussians), period 0.8 s (75 bpm); R peak = 1
-const gs = (p,m,s) => Math.exp(-((p-m)**2)/(2*s*s));
-function ecg(t){ const p = (((t%0.8)+0.8)%0.8)/0.8;
-  return .12*gs(p,.18,.025) - .10*gs(p,.30,.011) + gs(p,.33,.011) - .2*gs(p,.36,.012) + .25*gs(p,.58,.04); }
-function niceStep(x){ const e = Math.pow(10, Math.floor(Math.log10(x))), m = x/e; return (m<=1?1:m<=2?2:m<=5?5:10)*e; }
+    <!-- Right Main Content Area -->
+    <main class="vl-main">
 
-// ---------------- Actions ----------------
-const A = {
-  power(){ S.on = !S.on; S.t = 0; note(S.on ? 'Power ON: ±9 V rails active' : 'Power OFF: everything stopped', S.on ? 'ok' : 'warn'); },
-  rgDn(){ if (S.ri < 7) S.ri++; else note('Maximum gain reached (Rg = 50 Ω)', 'warn'); },   // Rg -  => gain up
-  rgUp(){ if (S.ri > 0) S.ri--; else note('Minimum gain reached (Rg = 10 kΩ)', 'warn'); }, // Rg +  => gain down
-  vinDn(){ S.vin = Math.max(0.5, +(S.vin-0.5).toFixed(1)); },
-  vinUp(){ S.vin = Math.min(8, +(S.vin+0.5).toFixed(1)); },
-  vcmDn(){ S.vcm = Math.max(0, +(S.vcm-0.1).toFixed(1)); },
-  vcmUp(){ S.vcm = Math.min(2, +(S.vcm+0.1).toFixed(1)); },
-  record(){
-    if (S.rows.length >= MAXROWS) return note('Table full. Press RESET.', 'warn');
-    const o = op();
-    if (o.sat) return note('Cannot record: output saturated.', 'err');
-    if (S.vcm <= 0) return note('Set Vcm > 0 to measure CMRR.', 'warn');
-    if (S.rows.some(r => r.ri==S.ri && r.vin==S.vin && r.vcm==S.vcm)) return note('Already recorded. Change Rg or Vin.', 'warn');
-    const nz = () => 1 + (Math.random()-0.5)*0.006;            // ±0.3 % simulated meter reading noise
-    const vo = o.vout*nz(), vc = o.vcmOut*nz();
-    const gm = vo/(S.vin/1000), acm = vc/S.vcm;                // Ad = Vout/Vin, Acm = Vcm_out/Vcm_in
-    S.rows.push({ ri:S.ri, rg:RG[S.ri], g:o.G, vin:S.vin, vcm:S.vcm, vout:vo, gm, cmrr:20*Math.log10(gm/acm) });
-    S.res = null; note('Reading ' + S.rows.length + ' recorded (simulated)', 'ok');
-  },
-  calc(){
-    const R = S.rows;
-    if (R.length < 5) return note('Record at least 5 readings (8 recommended).', 'warn');
-    const err = R.map(r => Math.abs(r.gm-r.g)/r.g*100);        // % error = |Gmeas - Gtheory| / Gtheory x 100
-    const k = R.reduce((s,r)=>s+r.g*r.gm,0) / R.reduce((s,r)=>s+r.g*r.g,0); // least-squares slope Gmeas = k*Gth
-    const best = R.reduce((a,b) => b.g > a.g ? b : a);
-    S.res = { n:R.length, mean:avg(err), max:Math.max(...err), k, cm:avg(R.map(r=>r.cmrr)), gmax:best.g,
-              cmMax:best.cmrr, voutMax:best.vout, bw:GBW/best.g };
-    S.res.ok = S.res.cmMax >= 80 && best.vout >= 0.5;
-    note('Calculation done (simulated data)', 'ok');
-  },
-  reset(){ S.rows = []; S.res = null; S.ri = 0; S.vin = 1; S.vcm = 1; note('Reset: table cleared, defaults restored', 'ok'); }
-};
-// Every control except POWER is blocked while the power is OFF
-const G = f => () => { if (!S.on) return note('Power is OFF. Turn POWER ON first.', 'err'); f(); };
-const act = { power:A.power, rgDn:G(A.rgDn), rgUp:G(A.rgUp), vinDn:G(A.vinDn), vinUp:G(A.vinUp),
-              vcmDn:G(A.vcmDn), vcmUp:G(A.vcmUp), record:G(A.record), calc:G(A.calc), reset:G(A.reset) };
-// Keyboard shortcuts
-const KEYS = { KeyP:'power', Digit1:'rgDn', Digit2:'rgUp', Digit3:'vinDn', Digit4:'vinUp', Digit5:'vcmDn', Digit6:'vcmUp',
-               KeyR:'record', KeyC:'calc', KeyX:'reset' };
-window.addEventListener('keydown', e => { if (KEYS[e.code]) act[KEYS[e.code]](); });
+      <!-- ================================================================
+           1. AIM
+           ================================================================ -->
+      <section class="vl-section active" id="section-aim">
+        <div class="vl-section-header">
+          <h1 class="vl-section-title">Aim</h1>
+          <span class="vl-section-tag">Module 1 of 8</span>
+        </div>
 
-// ---------------- 3D buttons (mouse / touch / VR trigger all fire "click") ----------------
-const ctrl = document.getElementById('ctrl');
-const btns = {};
-function makeBtn(parent, id, label, x, y, w, h, color, z){
-  const b = document.createElement('a-box');
-  b.setAttribute('class', 'clickable');
-  b.setAttribute('position', `${x} ${y} ${z||0.04}`);
-  b.setAttribute('width', w); b.setAttribute('height', h); b.setAttribute('depth', 0.04);
-  b.setAttribute('material', { color, emissive:'#ffffff', emissiveIntensity:0 });
-  const t = document.createElement('a-text');
-  t.setAttribute('value', label); t.setAttribute('align', 'center');
-  t.setAttribute('width', Math.max(0.5, w*3.2)); t.setAttribute('position', '0 0 0.03'); t.setAttribute('color', '#fff');
-  b.appendChild(t);
-  // hover effect
-  b.addEventListener('mouseenter', () => { b.setAttribute('material', 'emissiveIntensity', 0.4); b.setAttribute('scale', '1.08 1.08 1.2'); });
-  b.addEventListener('mouseleave', () => { b.setAttribute('material', 'emissiveIntensity', 0);   b.setAttribute('scale', '1 1 1'); });
-  // click = mouse click, screen touch, or VR controller trigger
-  b.addEventListener('click', () => { act[id](); b.setAttribute('scale', '0.95 0.95 0.8'); setTimeout(()=>b.setAttribute('scale','1.08 1.08 1.2'), 120); });
-  parent.appendChild(b); btns[id] = b; return b;
-}
-// Row 1: setting buttons (blue = Rg, purple = Vin, orange = Vcm)
-makeBtn(ctrl, 'rgDn',  'Rg -\n[1]',  -0.62, -0.02, 0.24, 0.15, '#2d6cdf');
-makeBtn(ctrl, 'rgUp',  'Rg +\n[2]',  -0.35, -0.02, 0.24, 0.15, '#2d6cdf');
-makeBtn(ctrl, 'vinDn', 'Vin -\n[3]', -0.08, -0.02, 0.24, 0.15, '#8a4fd6');
-makeBtn(ctrl, 'vinUp', 'Vin +\n[4]',  0.19, -0.02, 0.24, 0.15, '#8a4fd6');
-makeBtn(ctrl, 'vcmDn', 'Vcm -\n[5]',  0.46, -0.02, 0.24, 0.15, '#d68a2d');
-makeBtn(ctrl, 'vcmUp', 'Vcm +\n[6]',  0.73, -0.02, 0.24, 0.15, '#d68a2d');
-// Row 2: power, record, calculate, reset
-makeBtn(ctrl, 'power',  'POWER\nON / OFF [P]', -0.58, -0.28, 0.4, 0.2, '#c62828');
-makeBtn(ctrl, 'record', 'RECORD\n[R]',          -0.14, -0.28, 0.4, 0.2, '#1e9e5a');
-makeBtn(ctrl, 'calc',   'CALCULATE\n[C]',        0.30, -0.28, 0.42, 0.2, '#128a9c');
-makeBtn(ctrl, 'reset',  'RESET\n[X]',            0.68, -0.28, 0.3, 0.2, '#6d6d6d');
-// Second power switch (rocker) on the supply front panel
-(function(){ const p = document.createElement('a-entity'); p.setAttribute('position', '-1.09 1.02 -2.13');
-  document.querySelector('a-scene').appendChild(p); makeBtn(p, 'power', 'PWR', 0, 0, 0.09, 0.07, '#c62828', 0); btns.power2 = p.firstChild; })();
+        <div class="vl-aim-box">
+          <p class="vl-aim-statement">
+            "To design and analyze an instrumentation amplifier for ECG signal extraction and observe the amplification of low-amplitude ECG signals in the presence of noise."
+          </p>
+        </div>
 
-// ---------------- Canvas panels ----------------
-const panels = [];
-function panel(parent, pos, rot, w, h, pw, ph, draw, every){
-  const cv = document.createElement('canvas'); cv.width = pw; cv.height = ph;
-  const el = document.createElement('a-plane');
-  ['width','height'].forEach((k,i)=>el.setAttribute(k, i?h:w));
-  el.setAttribute('position', pos); el.setAttribute('rotation', rot);
-  const fr = document.createElement('a-box');                // dark frame behind the screen
-  fr.setAttribute('position', '0 0 -0.03'); fr.setAttribute('width', w+0.08); fr.setAttribute('height', h+0.08);
-  fr.setAttribute('depth', 0.04); fr.setAttribute('color', '#263238'); el.appendChild(fr);
-  const p = { cv, c:cv.getContext('2d'), draw, every, last:-1e9, tex:null, pw, ph };
-  el.addEventListener('loaded', () => { const m = el.getObject3D('mesh');
-    p.tex = new THREE.CanvasTexture(cv); m.material = new THREE.MeshBasicMaterial({ map:p.tex }); });
-  parent.appendChild(el); panels.push(p);
-}
-const scene = document.querySelector('a-scene');
-const txt = (c,s,x,y,col,size,al) => { c.fillStyle = col; c.font = (size||26) + 'px Arial'; c.textAlign = al||'left'; c.fillText(s,x,y); };
-const lvlCol = { ok:'#69f0ae', warn:'#ffd740', err:'#ff5252' };
+        <h3 class="vl-h3">Experiment Overview</h3>
+        <p>
+          Surface Electrocardiogram (ECG) signals generated by the human heart are extremely weak differential biopotentials—typically between <strong>0.5 mV and 4.0 mV</strong> peak-to-peak—and are recorded through skin electrodes whose contact impedance ranges from <strong>10 kΩ to 100 kΩ</strong>. Simultaneously, the human body acts as an antenna that picks up <strong>1 V to 3 V</strong> of 50 Hz / 60 Hz common-mode AC power-line interference along with respiration baseline drift and muscle tremor (EMG) noise.
+        </p>
+        <p>
+          This virtual laboratory enables engineering students to design, inspect, and analyze a <strong>three-op-amp instrumentation amplifier</strong> paired with active signal-conditioning filters (high-pass, low-pass, and 50/60 Hz notch). Through an interactive 3D circuit workbench and real-time multi-channel oscilloscope, learners verify differential gain equations, observe common-mode rejection (CMRR), and evaluate Signal-to-Noise Ratio (SNR) improvements.
+        </p>
 
-// Digital display on the control panel
-function drawMeter(c,W,H){
-  c.fillStyle = '#04120b'; c.fillRect(0,0,W,H);
-  if (!S.on){ txt(c,'POWER OFF',W/2,120,'#3a6',60,'center'); txt(c,S.note,W/2,200,lvlCol[S.lvl],30,'center'); return; }
-  const o = op();
-  txt(c,'Rg = '+fmtR(RG[S.ri]),20,50,'#fff',34);
-  txt(c,'G = 1+2R1/Rg = '+o.G.toFixed(1),330,50,'#fff',34);
-  txt(c,'BW = '+(o.bw>=1000?(o.bw/1000).toFixed(1)+' kHz':o.bw.toFixed(0)+' Hz'),760,50,'#fff',34);
-  txt(c,'Vin(pk) = '+S.vin.toFixed(1)+' mV',20,100,'#ce93d8',34);
-  txt(c,'Vcm(50 Hz) = '+S.vcm.toFixed(1)+' V',330,100,'#ffcc80',34);
-  txt(c,'CMRR = '+o.cmrr.toFixed(1)+' dB',700,100,'#80deea',34);
-  txt(c,'Vout(pk) = '+(o.vout<1?(o.vout*1000).toFixed(1)+' mV':o.vout.toFixed(3)+' V'),20,150,'#69f0ae',40);
-  const st = status(o);
-  const live = performance.now() < S.until ? [S.note,S.lvl] : st;
-  txt(c,live[0],20,205,lvlCol[live[1]],28);
-  txt(c,'SIMULATED values',W-20,255,'#999',22,'right');
-}
-// Oscilloscope: CH1 = differential input (mV), CH2 = amplifier output (V)
-function drawScope(c,W,H){
-  c.fillStyle = '#021008'; c.fillRect(0,0,W,H);
-  c.strokeStyle = '#0c3a1e'; c.lineWidth = 1;
-  for (let i=0;i<=10;i++){ c.beginPath(); c.moveTo(i*W/10,0); c.lineTo(i*W/10,H); c.stroke(); }
-  for (let j=0;j<=8;j++){ c.beginPath(); c.moveTo(0,j*H/8); c.lineTo(W,j*H/8); c.stroke(); }
-  if (!S.on){ txt(c,'NO SIGNAL - POWER OFF',W/2,H/2,'#4a6',36,'center'); return; }
-  const o = op(), T = 1.5, dv = H/8;
-  const si = niceStep(S.vin/1.8), so = niceStep(Math.max(o.vout+o.vcmOut,1e-4)/1.8);
-  const cy1 = H*0.25, cy2 = H*0.75;
-  c.lineWidth = 2;
-  [['#ffee58',cy1],['#4dd0e1',cy2]].forEach(([col,cy],k) => {
-    c.strokeStyle = col; c.beginPath();
-    for (let x=0;x<=W;x+=2){
-      const t = S.t - T + x/W*T, e = ecg(t);
-      let y;
-      if (k==0) y = cy - (S.vin*e/si)*dv;                              // input in mV
-      else { let v = o.Ad*S.vin/1000*e + o.vcmOut*Math.sin(2*Math.PI*50*t); // output = amplified ECG + residual 50 Hz
-             v = Math.max(-VSAT, Math.min(VSAT, v)); y = cy - (v/so)*dv; }
-      x==0 ? c.moveTo(x,y) : c.lineTo(x,y);
-    }
-    c.stroke();
-  });
-  txt(c,'CH1 Vin (differential): '+si+' mV/div',10,24,'#ffee58',22);
-  txt(c,'CH2 Vout: '+so+' V/div',10,H/2+26,'#4dd0e1',22);
-  txt(c,'Time: '+(T/10*1000).toFixed(0)+' ms/div   (SIMULATED SCOPE)',W-10,H-10,'#8a8',20,'right');
-  if (o.sat) txt(c,'CLIPPING',W-10,H/2+26,'#ff5252',26,'right');
-}
-// Generic log-x graph: ideal line f(G), recorded points (squares) and the present point (yellow ring)
-function drawGraph(title, ylab, y0, y1, ylog, yticks, f, fy, cyf){
-  return (c,W,H) => {
-    c.fillStyle = '#0b1a24'; c.fillRect(0,0,W,H);
-    const L=90,B=70,T=60,Rr=25, w=W-L-Rr, h=H-T-B;
-    const X = g => L + Math.log10(g)/Math.log10(2000)*w;
-    const Y = v => T + h - (ylog ? (Math.log10(v)-Math.log10(y0))/(Math.log10(y1)-Math.log10(y0)) : (v-y0)/(y1-y0))*h;
-    txt(c,title,W/2,32,'#fff',28,'center');
-    c.strokeStyle = '#27414f'; c.lineWidth = 1;
-    [1,10,100,1000].forEach(g => { c.beginPath(); c.moveTo(X(g),T); c.lineTo(X(g),T+h); c.stroke(); txt(c,g,X(g),T+h+28,'#aaa',22,'center'); });
-    yticks.forEach(v => { c.beginPath(); c.moveTo(L,Y(v)); c.lineTo(L+w,Y(v)); c.stroke(); txt(c,v,L-8,Y(v)+7,'#aaa',22,'right'); });
-    txt(c,'Theoretical gain G (log scale)',L+w/2,H-12,'#ccc',22,'center');
-    c.save(); c.translate(24,T+h/2); c.rotate(-Math.PI/2); txt(c,ylab,0,0,'#ccc',22,'center'); c.restore();
-    c.strokeStyle = '#80cbc4'; c.lineWidth = 2; c.beginPath();                 // ideal (theoretical) curve
-    for (let i=0;i<=60;i++){ const g = Math.pow(2000,i/60); const yv = Math.max(y0,Math.min(y1,f(g))); i?c.lineTo(X(g),Y(yv)):c.moveTo(X(g),Y(yv)); }
-    c.stroke();
-    c.fillStyle = '#ff9800';                                                    // recorded points
-    S.rows.forEach(r => c.fillRect(X(r.g)-7, Y(fy(r))-7, 14, 14));
-    if (S.on){ const o = op(), px = X(o.G), py = Y(Math.max(y0,Math.min(y1,cyf(o))));
-      c.strokeStyle = '#ffee58'; c.lineWidth = 4; c.beginPath(); c.arc(px,py,13,0,7); c.stroke();
-      txt(c,'present',px+18,py-14,'#ffee58',20); }
-    txt(c,'orange = recorded (simulated), line = ideal',W-Rr,T-8,'#999',18,'right');
-  };
-}
-// Observation table (10 rows)
-function drawTable(c,W,H){
-  c.fillStyle = '#f7fafc'; c.fillRect(0,0,W,H);
-  txt(c,'OBSERVATION TABLE  (simulated readings)',W/2,40,'#0d3b66',34,'center');
-  const cx = [15,95,235,380,520,660,830], hd = ['No.','Rg (Ω)','G theory','Vin (mV)','Vout (V)','G meas.','CMRR (dB)'];
-  hd.forEach((h,i)=>txt(c,h,cx[i],95,'#000',26));
-  c.fillStyle = '#0d3b66'; c.fillRect(10,105,W-20,3);
-  for (let i=0;i<MAXROWS;i++){
-    const y = 150+i*48, r = S.rows[i];
-    if (i%2==0){ c.fillStyle = '#e8f0f5'; c.fillRect(10,y-33,W-20,46); }
-    txt(c,i+1,cx[0],y,'#555',26);
-    if (r){ [fmtR(r.rg),r.g.toFixed(1),r.vin.toFixed(1),r.vout.toFixed(3),r.gm.toFixed(1),r.cmrr.toFixed(1)]
-            .forEach((v,k)=>txt(c,v,cx[k+1],y,'#111',26)); }
-  }
-}
-// Results panel
-function drawResults(c,W,H){
-  c.fillStyle = '#fffde7'; c.fillRect(0,0,W,H);
-  txt(c,'RESULTS (simulated data)',W/2,45,'#0d3b66',34,'center');
-  const R = S.res;
-  if (!R){ txt(c,'Record readings, then press',W/2,200,'#555',28,'center'); txt(c,'CALCULATE [C]',W/2,245,'#555',28,'center'); return; }
-  const L = [
-    'Readings used: '+R.n,
-    'Mean % error in gain: '+R.mean.toFixed(2)+' %',
-    'Max % error: '+R.max.toFixed(2)+' %',
-    'Slope k of Gmeas vs Gth: '+R.k.toFixed(4),
-    'Average CMRR: '+R.cm.toFixed(1)+' dB',
-    'Highest gain used: '+R.gmax.toFixed(0),
-    'CMRR at that gain: '+R.cmMax.toFixed(1)+' dB',
-    'Bandwidth = GBW/G = '+(R.bw>=1000?(R.bw/1000).toFixed(2)+' kHz':R.bw.toFixed(0)+' Hz')];
-  L.forEach((s,i)=>txt(c,s,30,110+i*52,'#111',27));
-  txt(c,R.ok?'Suitable for ECG: CMRR >= 80 dB, Vout >= 0.5 V':'NOT yet suitable: need CMRR >= 80 dB & Vout >= 0.5 V',
-      30,H-50,R.ok?'#1b8a3a':'#c62828',23);
-}
-// Instruction board
-function drawHelp(c,W,H){
-  c.fillStyle = '#e3f2fd'; c.fillRect(0,0,W,H);
-  txt(c,'PROCEDURE',W/2,48,'#0d3b66',38,'center');
-  ['1. Press POWER ON (P). Nothing works before this.','2. Set Vin = 1 mV (keys 3/4), Vcm = 1 V (keys 5/6).',
-   '3. Set Rg = 10 kΩ. Read G, Vout, CMRR on the display.','4. Press RECORD (R) to save the reading.',
-   '5. Press Rg - (key 1) to raise the gain. Record again.','6. Repeat for all 8 Rg values (10 kΩ ... 50 Ω).',
-   '7. Watch the scope: 50 Hz noise shrinks vs ECG.','8. Raise Vin to 8 mV at high gain: see saturation.',
-   '9. Press CALCULATE (C): % error, k, CMRR, BW.','10. RESET (X) to repeat the experiment.'].forEach((s,i)=>txt(c,s,25,110+i*62,'#111',24));
-  txt(c,'Formula: G = 1 + 2R1/Rg   CMRR = 20log(Ad/Acm)',25,H-120,'#0d3b66',24);
-  txt(c,'Move: W A S D + mouse | VR: point + trigger',25,H-70,'#444',22);
-  txt(c,'All values are SIMULATED, not real data.',25,H-30,'#c0392b',22);
-}
-panel(ctrl, '0 0.27 0.03', '0 0 0', 1.6, 0.43, 1000, 270, drawMeter, 100);
-panel(scene, '-2.2 1.9 -3.3', '0 28 0', 1.7, 0.98, 900, 520, drawScope, 40);
-panel(scene, '-0.75 2.72 -3.9', '0 0 0', 1.3, 0.81, 800, 500,
-  drawGraph('Graph A: measured gain vs theoretical gain','Gain measured',1,2000,true,[1,10,100,1000],g=>g,r=>r.gm,o=>o.Ad), 120);
-panel(scene, '0.75 2.72 -3.9', '0 0 0', 1.3, 0.81, 800, 500,
-  drawGraph('Graph B: CMRR vs gain','CMRR (dB)',60,130,false,[60,70,80,90,100,110,120,130],g=>20*Math.log10(g/ACM0),r=>r.cmrr,o=>o.cmrr), 120);
-panel(scene, '2.2 1.9 -3.3', '0 -28 0', 1.6, 1.12, 1000, 700, drawTable, 120);
-panel(scene, '2.93 1.7 -1.6', '0 -90 0', 1.4, 1.2, 800, 690, drawResults, 120);
-panel(scene, '-2.93 1.7 -1.6', '0 90 0', 1.5, 1.9, 800, 1000, drawHelp, 1000);
+        <h3 class="vl-h3">Learning Objectives</h3>
+        <div class="vl-card">
+          <ol class="vl-list">
+            <li>Understand the electrophysiological origin and voltage/frequency characteristics of the Lead II ECG waveform (P, QRS, and T waves).</li>
+            <li>Explain why a 3-op-amp instrumentation amplifier is required over a conventional single-op-amp differential amplifier for biomedical electrodes.</li>
+            <li>Calculate overall differential voltage gain using $G = \left(1 + \frac{2R}{R_g}\right)\left(\frac{R_3}{R_2}\right)$ and tune gain via the single resistor $R_g$.</li>
+            <li>Analyze Common-Mode Rejection Ratio (CMRR) and observe how resistor matching tolerance affects 50 Hz / 60 Hz interference rejection.</li>
+            <li>Evaluate the role of high-pass, low-pass, and notch filtering in extracting a clean diagnostic ECG waveform from noisy electrode inputs.</li>
+          </ol>
+        </div>
 
-// ---------------- Main loop: time, animations, redraw panels ----------------
-AFRAME.registerComponent('loop', { tick(t, dt){
-  if (S.on) S.t += dt/1000;
-  panels.forEach(p => { if (t - p.last > p.every){ p.last = t; p.draw(p.c, p.pw, p.ph); if (p.tex) p.tex.needsUpdate = true; } });
-  document.getElementById('knob').setAttribute('rotation', `0 ${-S.ri*40} 0`);          // Rg knob angle
-  document.getElementById('led').setAttribute('color', S.on ? '#00e676' : '#333');
-  document.getElementById('psuTxt').setAttribute('value', S.on ? '+9.0 V / -9.0 V' : '0.0 V');
-  ['power','power2'].forEach(k => btns[k] && btns[k].setAttribute('material', 'color', S.on ? '#2e7d32' : '#c62828'));
-}});
-</script>
+        <h3 class="vl-h3">Virtual Apparatus &amp; Components</h3>
+        <div class="table-responsive">
+          <table class="vl-table">
+            <thead>
+              <tr>
+                <th>Component / Instrument</th>
+                <th>Engineering Specification</th>
+                <th>Role in Experiment</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>3-Op-Amp Instrumentation Amplifier</strong></td>
+                <td>Op-amps $A_1, A_2, A_3$ (OP07 / AD620 equivalent, $Z_{in} &gt; 10\text{ G}\Omega$)</td>
+                <td>Buffers skin electrodes and amplifies differential ECG while rejecting common-mode noise</td>
+              </tr>
+              <tr>
+                <td><strong>Precision Resistor Network</strong></td>
+                <td>$R = 10\text{ k}\Omega$, $R_2 = R_3 = 10\text{ k}\Omega$, Variable $R_g$ ($50\text{ }\Omega - 10\text{ k}\Omega$)</td>
+                <td>Sets differential gain $G$ and determines Stage 2 CMRR via tolerance matching</td>
+              </tr>
+              <tr>
+                <td><strong>ECG Patient Simulator</strong></td>
+                <td>Lead II Gaussian P-QRS-T, 40–180 BPM, 0.2–5.0 mV</td>
+                <td>Provides controlled low-amplitude cardiac input signal</td>
+              </tr>
+              <tr>
+                <td><strong>Dual-Rail DC Power Supply</strong></td>
+                <td>$\pm 9\text{ V}$ to $\pm 15\text{ V}$ symmetric supply</td>
+                <td>Powers op-amps and defines linear output headroom before rail clipping</td>
+              </tr>
+              <tr>
+                <td><strong>Conditioning Filter Bank &amp; Scope</strong></td>
+                <td>HPF (0.05/0.5 Hz), LPF (40/150 Hz), 50/60 Hz Notch, 4-Trace Scope</td>
+                <td>Removes baseline wander, EMG tremor, and residual power-line hum</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="vl-section-footer">
+          <span></span>
+          <button type="button" class="vl-btn vl-btn-primary" data-goto-section="theory">Next: Theory →</button>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           2. THEORY
+           ================================================================ -->
+      <section class="vl-section" id="section-theory">
+        <div class="vl-section-header">
+          <h1 class="vl-section-title">Theory</h1>
+          <span class="vl-section-tag">Module 2 of 8</span>
+        </div>
+
+        <h3 class="vl-h3">1. Introduction to ECG Signals &amp; Working Principle</h3>
+        <p>
+          An <strong>Electrocardiogram (ECG)</strong> records the tiny electrical potentials produced on the body surface during each cardiac cycle. Each heartbeat originates at the <strong>Sinoatrial (SA) node</strong> (the heart's natural pacemaker), causing atrial depolarization (<strong>P wave</strong>). After a physiological delay at the <strong>Atrioventricular (AV) node</strong> (<strong>PR interval</strong>, 120–200 ms), the electrical impulse travels rapidly through the Bundle of His and Purkinje fibers to depolarize the ventricles, generating the sharp <strong>QRS complex</strong>. Finally, ventricular recovery produces the <strong>T wave</strong>.
+        </p>
+        <p>
+          In standard <strong>Lead II</strong> configuration, electrodes measure the potential difference between the Left Leg (LL, $+$) and Right Arm (RA, $-$), with the Right Leg (RL) serving as reference. Typical differential ECG peak-to-peak amplitude is <strong>$0.5 - 4.0\text{ mV}$</strong>, and the diagnostic frequency bandwidth specified by AHA/AAMI standards is <strong>$0.05\text{ Hz} - 150\text{ Hz}$</strong> (or $0.5\text{ Hz} - 40\text{ Hz}$ for patient monitoring).
+        </p>
+
+        <!-- Reused Interactive ECG Waveform Segment Explorer -->
+        <div class="vl-card">
+          <h4 class="vl-h4" style="margin-top:0;">Interactive ECG Waveform &amp; Segment Explorer</h4>
+          <p style="font-size:0.86rem; color:var(--vl-text-secondary);">Click any segment button or node on the waveform to examine physiological origin, duration, and amplitude:</p>
+          <div class="ecg-segment-btn-group">
+            <button type="button" class="seg-btn" data-segment="pwave">P Wave</button>
+            <button type="button" class="seg-btn" data-segment="prsegment">PR Interval</button>
+            <button type="button" class="seg-btn active" data-segment="qrs">QRS Complex</button>
+            <button type="button" class="seg-btn" data-segment="stsegment">ST Segment</button>
+            <button type="button" class="seg-btn" data-segment="twave">T Wave</button>
+            <button type="button" class="seg-btn" data-segment="qtinterval">QT Interval</button>
+          </div>
+          <div class="ecg-interactive-svg-wrap">
+            <svg class="ecg-svg" viewBox="0 0 900 240" preserveAspectRatio="none">
+              <defs>
+                <pattern id="ecg-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+                  <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#0e243d" stroke-width="0.8"/>
+                </pattern>
+                <pattern id="ecg-grid-major" width="100" height="100" patternUnits="userSpaceOnUse">
+                  <rect width="100" height="100" fill="url(#ecg-grid)"/>
+                  <path d="M 100 0 L 0 0 0 100" fill="none" stroke="#173e6b" stroke-width="1.2"/>
+                </pattern>
+              </defs>
+              <rect width="900" height="240" fill="#030d1a"/>
+              <rect width="900" height="240" fill="url(#ecg-grid-major)"/>
+              <line x1="0" y1="140" x2="900" y2="140" stroke="#1e3e62" stroke-dasharray="3 3" stroke-width="1.5"/>
+              <rect class="ecg-svg-region" data-seg="pwave" x="90" y="20" width="120" height="200" fill="#0284c7" opacity="0.08" rx="4"/>
+              <rect class="ecg-svg-region" data-seg="prsegment" x="190" y="20" width="130" height="200" fill="#06b6d4" opacity="0.08" rx="4"/>
+              <rect class="ecg-svg-region" data-seg="qrs" x="310" y="20" width="130" height="200" fill="#10b981" opacity="0.35" rx="4"/>
+              <rect class="ecg-svg-region" data-seg="stsegment" x="430" y="20" width="130" height="200" fill="#f59e0b" opacity="0.08" rx="4"/>
+              <rect class="ecg-svg-region" data-seg="twave" x="550" y="20" width="200" height="200" fill="#8b5cf6" opacity="0.08" rx="4"/>
+              <rect class="ecg-svg-region" data-seg="qtinterval" x="320" y="20" width="430" height="200" fill="#ec4899" opacity="0.08" rx="4"/>
+              <path d="M 30,140 L 100,140 C 120,140 135,115 150,115 C 165,115 180,140 200,140 L 320,140 L 340,158 L 375,32 L 410,180 L 435,140 L 540,140 C 570,140 610,95 645,95 C 685,95 720,140 750,140 L 870,140"
+                    fill="none" stroke="#00f0ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle class="ecg-svg-clickable" data-seg="pwave" cx="150" cy="115" r="5" fill="#0284c7" stroke="#fff" stroke-width="2" cursor="pointer"/>
+              <text x="150" y="100" fill="#38bdf8" font-weight="bold" font-size="14" text-anchor="middle">P</text>
+              <circle class="ecg-svg-clickable" data-seg="qrs" cx="340" cy="158" r="4" fill="#10b981" stroke="#fff" stroke-width="1.5" cursor="pointer"/>
+              <text x="335" y="176" fill="#34d399" font-weight="bold" font-size="13" text-anchor="middle">Q</text>
+              <circle class="ecg-svg-clickable" data-seg="qrs" cx="375" cy="32" r="6" fill="#10b981" stroke="#fff" stroke-width="2.5" cursor="pointer"/>
+              <text x="375" y="22" fill="#34d399" font-weight="900" font-size="15" text-anchor="middle">R (1.6 mV)</text>
+              <circle class="ecg-svg-clickable" data-seg="qrs" cx="410" cy="180" r="4" fill="#10b981" stroke="#fff" stroke-width="1.5" cursor="pointer"/>
+              <text x="415" y="198" fill="#34d399" font-weight="bold" font-size="13" text-anchor="middle">S</text>
+              <circle class="ecg-svg-clickable" data-seg="twave" cx="645" cy="95" r="5" fill="#8b5cf6" stroke="#fff" stroke-width="2" cursor="pointer"/>
+              <text x="645" y="80" fill="#a78bfa" font-weight="bold" font-size="14" text-anchor="middle">T</text>
+              <path d="M 100,165 L 100,175 L 340,175 L 340,165" fill="none" stroke="#64748b" stroke-width="1.2"/>
+              <text x="220" y="190" fill="#94a3b8" font-family="monospace" font-size="11" text-anchor="middle">PR Interval (120-200ms)</text>
+              <path d="M 325,205 L 325,215 L 435,215 L 435,205" fill="none" stroke="#64748b" stroke-width="1.2"/>
+              <text x="380" y="228" fill="#94a3b8" font-family="monospace" font-size="11" text-anchor="middle">QRS (80-100ms)</text>
+            </svg>
+          </div>
+          <div class="segment-detail-card">
+            <div>
+              <h4 id="seg-title" style="color:var(--vl-blue-dark); margin-bottom:0.4rem;">QRS Complex</h4>
+              <p id="seg-clinical" style="font-size:0.88rem; margin:0; color:var(--vl-text-secondary);"></p>
+            </div>
+            <ul class="seg-spec-list">
+              <li><span>Duration:</span> <strong id="seg-duration"></strong></li>
+              <li><span>Amplitude:</span> <strong id="seg-amplitude"></strong></li>
+              <li><span>Origin:</span> <strong id="seg-origin"></strong></li>
+            </ul>
+          </div>
+        </div>
+
+        <h3 class="vl-h3">2. What is an Instrumentation Amplifier &amp; Why Use It for ECG?</h3>
+        <p>
+          An <strong>Instrumentation Amplifier (In-Amp)</strong> is a closed-loop precision differential voltage amplifier featuring buffered, ultra-high impedance inputs, high Common-Mode Rejection Ratio (CMRR), low DC offset drift, and single-resistor gain control.
+        </p>
+        <div class="vl-grid-2">
+          <div class="vl-card">
+            <h4 class="vl-h4" style="color:var(--vl-red); margin-top:0;">Why a 1-Op-Amp Difference Amplifier Fails</h4>
+            <ul class="vl-list" style="margin-bottom:0; font-size:0.9rem;">
+              <li><strong>Low &amp; Unequal Input Impedance:</strong> Inverting terminal sees $R_{in-} = R_2$, while non-inverting terminal sees $R_{in+} = R_2 + R_3$. Across high, unbalanced skin-electrode impedances ($10 - 100\text{ k}\Omega$), this causes severe voltage-divider loading and converts common-mode hum into differential error.</li>
+              <li><strong>Coupled Gain Adjustment:</strong> Varying gain requires changing two matched resistor pairs simultaneously; any slight mismatch ruins CMRR.</li>
+            </ul>
+          </div>
+          <div class="vl-card">
+            <h4 class="vl-h4" style="color:var(--vl-green); margin-top:0;">Why the 3-Op-Amp In-Amp Excels in ECG</h4>
+            <ul class="vl-list" style="margin-bottom:0; font-size:0.9rem;">
+              <li><strong>Gigohm Input Impedance ($Z_{in} &gt; 10\text{ G}\Omega$):</strong> Both leads enter non-inverting op-amp pins directly, preventing electrode loading.</li>
+              <li><strong>Superior CMRR ($&gt; 90 - 120\text{ dB}$):</strong> Stage 1 amplifies differential ECG while passing 50/60 Hz common-mode noise at strictly unity gain ($A_{cm1} = 1$).</li>
+              <li><strong>Single-Resistor Gain ($R_g$):</strong> Differential gain scales cleanly via one resistor $R_g$ without upsetting resistor bridge balance.</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3 class="vl-h3">3. Three-Op-Amp Architecture, Differential Amplification &amp; Gain Derivation</h3>
+        <p>
+          The classical three-op-amp instrumentation amplifier consists of two cascaded stages:
+        </p>
+        <ul class="vl-list">
+          <li><strong>Stage 1 (Input Buffer Stage — $A_1, A_2$):</strong> Cross-coupled non-inverting amplifiers sharing gain-setting resistor $R_g$ and matched feedback resistors $R$.</li>
+          <li><strong>Stage 2 (Differential Subtractor — $A_3$):</strong> Precision difference amplifier with matched pairs $R_2$ and $R_3$ converting $(V_{o2} - V_{o1})$ into a single-ended output $V_{out}$.</li>
+        </ul>
+
+        <div class="vl-grid-2">
+          <div class="vl-math-box">
+            <strong>Stage 1 Analysis:</strong><br>
+            By op-amp virtual short, inverting nodes track inputs: $V_{N1} = V_1$, $V_{N2} = V_2$.<br>
+            Current through $R_g$:
+            $$I_g = \frac{V_1 - V_2}{R_g}$$
+            Since zero current enters ideal op-amp inputs, $I_g$ flows through feedback resistors $R$:
+            $$V_{o1} = V_1 + \frac{R}{R_g}(V_1 - V_2), \quad V_{o2} = V_2 - \frac{R}{R_g}(V_1 - V_2)$$
+            Stage 1 differential output:
+            $$V_{o1} - V_{o2} = \left(1 + \frac{2R}{R_g}\right)(V_1 - V_2)$$
+          </div>
+          <div class="vl-math-box">
+            <strong>Stage 2 &amp; Overall Gain Equation:</strong><br>
+            Stage 2 subtracts the buffer outputs with gain $A_{d2} = \frac{R_3}{R_2}$:
+            $$V_{out} = \frac{R_3}{R_2}(V_{o1} - V_{o2})$$
+            Combining both stages yields the universal gain formula:
+            $$G = \frac{V_{out}}{V_1 - V_2} = \left(1 + \frac{2R}{R_g}\right) \times \left(\frac{R_3}{R_2}\right)$$
+            <strong>Example ($R=10\text{ k}\Omega, R_g=1\text{ k}\Omega, R_2=R_3=10\text{ k}\Omega$):</strong>
+            $$G = \left(1 + \frac{20\text{ k}\Omega}{1\text{ k}\Omega}\right) \times \left(\frac{10\text{ k}\Omega}{10\text{ k}\Omega}\right) = 21 \times 1 = 21\ (26.44\text{ dB})$$
+          </div>
+        </div>
+
+        <!-- Reused Interactive SVG Circuit Schematic -->
+        <div class="vl-card">
+          <h4 class="vl-h4" style="margin-top:0;">Interactive 3-Op-Amp Circuit Diagram &amp; Node Probe Inspector</h4>
+          <p style="font-size:0.86rem; color:var(--vl-text-secondary);">Click any test probe (TP1–TP8) below or on the schematic to inspect node equations and live voltages:</p>
+          <div class="circuit-svg-container" id="circuit-svg-container"></div>
+          <div class="circuit-probes-legend">
+            <strong>Test Probes:</strong>
+            <button type="button" class="probe-pill" data-probe="TP1"><span class="probe-color-dot" style="background:#0284c7;"></span>TP1 (V₁)</button>
+            <button type="button" class="probe-pill" data-probe="TP2"><span class="probe-color-dot" style="background:#0284c7;"></span>TP2 (V₂)</button>
+            <button type="button" class="probe-pill" data-probe="TP3"><span class="probe-color-dot" style="background:#f59e0b;"></span>TP3 (N₁)</button>
+            <button type="button" class="probe-pill" data-probe="TP4"><span class="probe-color-dot" style="background:#f59e0b;"></span>TP4 (N₂)</button>
+            <button type="button" class="probe-pill" data-probe="TP5"><span class="probe-color-dot" style="background:#ef4444;"></span>TP5 (Rg)</button>
+            <button type="button" class="probe-pill" data-probe="TP6"><span class="probe-color-dot" style="background:#8b5cf6;"></span>TP6 (Vo₁)</button>
+            <button type="button" class="probe-pill" data-probe="TP7"><span class="probe-color-dot" style="background:#8b5cf6;"></span>TP7 (Vo₂)</button>
+            <button type="button" class="probe-pill active" data-probe="TP8"><span class="probe-color-dot" style="background:#10b981;"></span>TP8 (Vout)</button>
+          </div>
+          <div id="circuit-probe-toast" class="probe-info-toast"></div>
+        </div>
+
+        <h3 class="vl-h3">4. Input Impedance, CMRR &amp; Noise Reduction</h3>
+        <p>
+          <strong>Input Impedance ($Z_{in}$):</strong> Because patient electrodes drive the non-inverting inputs of $A_1$ and $A_2$, input impedance is typically $10^{10}\text{ }\Omega$ to $10^{12}\text{ }\Omega$, eliminating loading across $10 - 100\text{ k}\Omega$ skin-electrode resistance.
+        </p>
+        <p>
+          <strong>Common-Mode Rejection Ratio (CMRR):</strong> Quantifies how strongly the differential signal $A_d$ is favored over common-mode noise $A_{cm}$:
+        </p>
+        <div class="vl-math-box">
+          $$\text{CMRR} = 20 \log_{10}\left|\frac{A_d}{A_{cm}}\right| \approx 20 \log_{10}\left(\frac{A_{d1} \cdot (1 + A_{d2})}{4 \cdot \epsilon}\right) \text{ dB}$$
+          where $\epsilon = \Delta R / R$ is the fractional resistor tolerance mismatch in Stage 2. Notice that increasing Stage 1 gain $A_{d1}$ directly multiplies overall CMRR!
+        </div>
+
+        <h3 class="vl-h3">5. ECG Signal Conditioning &amp; Role of Filters</h3>
+        <p>
+          Even with high CMRR, raw differential biopotentials contain unwanted artifacts that require multi-stage signal conditioning:
+        </p>
+        <div class="table-responsive">
+          <table class="vl-table">
+            <thead>
+              <tr>
+                <th>Conditioning Stage / Filter</th>
+                <th>Cutoff / Spec</th>
+                <th>Noise Targeted &amp; Engineering Purpose</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Moderate First-Stage Gain</strong></td>
+                <td>$G \approx 10\times - 50\times$</td>
+                <td>Prevents $\pm 100 - 300\text{ mV}$ Ag/AgCl electrode half-cell DC offsets from saturating op-amp supply rails ($\pm 12\text{ V}$).</td>
+              </tr>
+              <tr>
+                <td><strong>High-Pass Filter (HPF)</strong></td>
+                <td>$0.05\text{ Hz}$ (Diagnostic) / $0.5\text{ Hz}$ (Monitor)</td>
+                <td>Blocks DC offset and removes slow respiration/motion baseline wander ($0.15 - 0.5\text{ Hz}$).</td>
+              </tr>
+              <tr>
+                <td><strong>Low-Pass Filter (LPF)</strong></td>
+                <td>$40\text{ Hz}$ (Monitor) / $150\text{ Hz}$ (Diagnostic)</td>
+                <td>Attenuates high-frequency electromyogram (EMG) muscle tremor and out-of-band thermal/RF noise.</td>
+              </tr>
+              <tr>
+                <td><strong>Power-Line Notch Filter</strong></td>
+                <td>$50\text{ Hz}$ or $60\text{ Hz}$ ($Q \approx 10$)</td>
+                <td>Suppresses residual AC mains interference caused by electrode impedance mismatch.</td>
+              </tr>
+              <tr>
+                <td><strong>Right-Leg Drive (RLD)</strong></td>
+                <td>Active Common-Mode Feedback</td>
+                <td>Inverts sensed common-mode voltage back onto the right leg electrode, reducing body hum by an extra $20 - 30\text{ dB}$.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="vl-h3">6. Applications in Biomedical Instrumentation</h3>
+        <div class="vl-grid-3">
+          <div class="vl-card">
+            <h4 class="vl-h4" style="margin-top:0;">ICU &amp; Bedside Monitors</h4>
+            <p style="font-size:0.88rem; margin:0;">Continuous multi-parameter cardiac surveillance requiring high CMRR (&gt; 110 dB) and defibrillator protection.</p>
+          </div>
+          <div class="vl-card">
+            <h4 class="vl-h4" style="margin-top:0;">12-Lead Diagnostic ECG &amp; AEDs</h4>
+            <p style="font-size:0.88rem; margin:0;">Clinical Einthoven/Wilson lead acquisition (0.05–150 Hz) and shockable arrhythmia detection in defibrillators.</p>
+          </div>
+          <div class="vl-card">
+            <h4 class="vl-h4" style="margin-top:0;">Holter &amp; Wearable Biopotentials</h4>
+            <p style="font-size:0.88rem; margin:0;">Low-power monolithic In-Amps (AD620, INA333, AD8232) scaled for ECG patches, EEG, and EMG acquisition.</p>
+          </div>
+        </div>
+
+        <div class="vl-section-footer">
+          <button type="button" class="vl-btn vl-btn-outline" data-goto-section="aim">← Previous: Aim</button>
+          <button type="button" class="vl-btn vl-btn-primary" data-goto-section="pretest">Next: Pretest →</button>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           3. PRETEST
+           ================================================================ -->
+      <section class="vl-section" id="section-pretest">
+        <div class="vl-section-header">
+          <h1 class="vl-section-title">Pretest</h1>
+          <span class="vl-section-tag">Module 3 of 8</span>
+        </div>
+
+        <div class="vl-notice vl-notice-info">
+          <strong>Pre-Experiment Readiness Assessment:</strong> Answer all 10 multiple-choice questions covering ECG fundamentals, 3-op-amp instrumentation amplifiers, differential gain, CMRR, and noise sources. Click <strong>Submit Pretest</strong> to view your score and explanations.
+        </div>
+
+        <div id="pretest-container"></div>
+
+        <div class="vl-section-footer">
+          <button type="button" class="vl-btn vl-btn-outline" data-goto-section="theory">← Previous: Theory</button>
+          <button type="button" class="vl-btn vl-btn-primary" data-goto-section="procedure">Next: Procedure →</button>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           4. PROCEDURE
+           ================================================================ -->
+      <section class="vl-section" id="section-procedure">
+        <div class="vl-section-header">
+          <h1 class="vl-section-title">Procedure</h1>
+          <span class="vl-section-tag">Module 4 of 8</span>
+        </div>
+
+        <div class="vl-notice vl-notice-info" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+          <span>Follow these 12 numbered experimental steps in the <strong>Simulation</strong> module. Check off each step as you complete it.</span>
+          <strong id="proc-progress-count">0 / 12 steps completed</strong>
+        </div>
+
+        <div class="proc-step-list">
+          <div class="proc-step-card"><div class="proc-step-num">1</div><div class="proc-step-body"><div class="proc-step-title">Introduction to the ECG Signal</div><p class="proc-step-desc">Navigate to the Simulation tab and inspect the baseline Lead II ECG waveform generated by the ECG Patient Simulator, identifying the P wave, QRS complex, and T wave.</p></div><label><input type="checkbox" class="proc-check"> Done</label></div>
+          <div class="proc-step-card"><div class="proc-step-num">2</div><div class="proc-step-body"><div class="proc-step-title">Understanding the Instrumentation Amplifier Circuit</div><p class="proc-step-desc">Examine the 3-op-amp architecture ($A_1, A_2$ input buffers and $A_3$ differential subtractor) and note the gain equation $G = (1 + 2R/R_g) \times (R_3/R_2)$.</p></div><label><input type="checkbox" class="proc-check"> Done</label></div>
+          <div class="proc-step-card"><div class="proc-step-num">3</div><div class="proc-step-body"><div class="proc-step-title">Identifying Circuit Components in 3D</div><p class="proc-step-desc">Rotate and zoom the interactive 3D Virtual Lab Workbench to locate the Dual-Rail DC Supply, ECG Simulator, RA/LA/RL electrode leads, Op-Amps $A_1, A_2, A_3$, $R_g$ rotary knob, and $V_{out}$ terminal.</p></div><label><input type="checkbox" class="proc-check"> Done</label></div>
+          <div class="proc-step-card"><div class="proc-step-num">4</div><div class="proc-step-body"><div class="proc-step-title">Applying a Simulated Low-Amplitude ECG Input</div><p class="proc-step-desc">Click <strong>Start Simulation</strong>. Set the ECG input amplitude to $1.0\text{ mV}$ and heart rate to $72\text{ BPM}$ ($1.20\text{ Hz}$).</p></div><label><input type="checkbox" class="proc-check"> Done</label></div>
+          <div class="proc-step-card"><div class="proc-step-num">5</div><div class="proc-step-body"><div class="proc-step-title">Configuring Amplifier Gain</div><p class="proc-step-desc">Start with standard resistors ($R=10\text{ k}\Omega, R_g=1\text{ k}\Omega, R_2=R_3=10\text{ k}\Omega$ giving $G = 21$). Vary $R_g$ (e.g., $1\text{ k}\Omega \rightarrow 200\text{ }\Omega \rightarrow 100\text{ }\Omega$) or use the Gain slider and verify the theoretical gain formula.</p></div><label><input type="checkbox" class="proc-check"> Done</label></div>
+          <div class="proc-step-card"><div class="proc-step-num">6</div><div class="proc-step-body"><div class="proc-step-title">Observing the Amplified Output</div><p class="proc-step-desc">Observe Trace 3 (Amplified Output) on the oscilloscope and confirm that $V_{out}$ scales proportionally with $G \times V_{in}$ without clipping inside $\pm V_{cc}$ supply rails.</p></div><label><input type="checkbox" class="proc-check"> Done</label></div>
+          <div class="proc-step-card"><div class="proc-step-num">7</div><div class="proc-step-body"><div class="proc-step-title">Introducing Common-Mode Noise</div><p class="proc-step-desc">Increase the 50 Hz / 60 Hz Common-Mode Interference ($V_{cm}$) to $1.0\text{ V} - 2.0\text{ V}$ and adjust differential noise (drift + EMG) to observe Trace 2 (Noisy ECG Input).</p></div><label><input type="checkbox" class="proc-check"> Done</label></div>
+          <div class="proc-step-card"><div class="proc-step-num">8</div><div class="proc-step-body"><div class="proc-step-title">Observing Noise Rejection (CMRR)</div><p class="proc-step-desc">Compare Input $V_{cm}$ against Residual Output $V_{cm,out}$ in the Noise Rejection panel. Vary Resistor Tolerance ($\Delta R/R$) from $0.1\%$ to $1.0\%$ to observe how mismatch degrades CMRR.</p></div><label><input type="checkbox" class="proc-check"> Done</label></div>
+          <div class="proc-step-card"><div class="proc-step-num">9</div><div class="proc-step-body"><div class="proc-step-title">Applying Filtering</div><p class="proc-step-desc">Toggle the High-Pass Filter ($0.5\text{ Hz}$), Low-Pass Filter ($40\text{ Hz}$), and $50/60\text{ Hz}$ Notch Filter and inspect the Bode Magnitude plot and Trace 4 (Filtered ECG Output).</p></div><label><input type="checkbox" class="proc-check"> Done</label></div>
+          <div class="proc-step-card"><div class="proc-step-num">10</div><div class="proc-step-body"><div class="proc-step-title">Comparing Input and Output Waveforms</div><p class="proc-step-desc">Switch between Stacked and Overlay oscilloscope modes to compare Original ECG, Noisy Input, Amplified Pre-Filter, and Filtered Output waveforms simultaneously.</p></div><label><input type="checkbox" class="proc-check"> Done</label></div>
+          <div class="proc-step-card"><div class="proc-step-num">11</div><div class="proc-step-body"><div class="proc-step-title">Recording Observations</div><p class="proc-step-desc">Click <strong>Record Observation</strong> across at least 4–5 values of $R_g$ to populate the Observation Table and optionally export the data as CSV.</p></div><label><input type="checkbox" class="proc-check"> Done</label></div>
+          <div class="proc-step-card"><div class="proc-step-num">12</div><div class="proc-step-body"><div class="proc-step-title">Drawing Conclusions</div><p class="proc-step-desc">Review the Simulation Results summary (Gain, CMRR, Noise Reduction, SNR improvement, and Final Observations) and proceed to the Posttest.</p></div><label><input type="checkbox" class="proc-check"> Done</label></div>
+        </div>
+
+        <div class="vl-section-footer">
+          <button type="button" class="vl-btn vl-btn-outline" data-goto-section="pretest">← Previous: Pretest</button>
+          <button type="button" class="vl-btn vl-btn-orange" data-goto-section="simulation">Launch Simulation →</button>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           5. SIMULATION (MAIN ATTRACTION)
+           ================================================================ -->
+      <section class="vl-section" id="section-simulation">
+        <div class="vl-section-header">
+          <h1 class="vl-section-title">Interactive Simulation</h1>
+          <span class="vl-section-tag">Module 5 of 8 • Main Lab</span>
+        </div>
+
+        <div class="vl-notice">
+          <strong>Software-Based Educational Simulation:</strong> No physical hardware circuit is connected. All cardiac waveforms, instrumentation amplifier transfer functions, CMRR attenuation, and IIR filter responses are computed mathematically in real time.
+          <span style="display:block; margin-top:0.25rem; font-size:0.82rem;">
+            <strong>3D Model Note:</strong> No local <code>.glb/.gltf/.obj/.stl</code> file was present in <code>assets/</code>; the 3D workbench below integrates and upgrades the interactive 3D apparatus from the existing <em>ECGsignal</em> A-Frame lab using Three.js (plus an optional local CAD loader and A-Frame VR room launcher).
+          </span>
+        </div>
+
+        <!-- Global Simulation Transport Bar -->
+        <div class="sim-toolbar">
+          <div class="sim-transport-group">
+            <button type="button" id="sim-btn-start" class="vl-btn vl-btn-green">▶ Start Simulation</button>
+            <button type="button" id="sim-btn-stop" class="vl-btn vl-btn-danger">■ Stop Simulation</button>
+            <button type="button" id="sim-btn-reset" class="vl-btn vl-btn-outline">↺ Reset Simulation</button>
+            <span id="sim-run-status" class="vl-badge vl-badge-green">Running (250 Hz)</span>
+          </div>
+          <div class="sim-transport-group">
+            <span id="calc-sat-indicator" class="vl-badge vl-badge-green">Linear Operation</span>
+            <button type="button" id="btn-record-obs" class="vl-btn vl-btn-primary vl-btn-sm">+ Record Observation</button>
+            <button type="button" id="btn-export-csv" class="vl-btn vl-btn-outline vl-btn-sm">Export CSV</button>
+          </div>
+        </div>
+
+        <!-- A. INTERACTIVE 3D MODEL WORKBENCH -->
+        <div class="three-viewer-card">
+          <div class="three-viewer-header">
+            <div>
+              <strong style="color:var(--vl-blue-dark); font-size:0.98rem;">A. Interactive 3D Instrumentation Amplifier Workbench</strong>
+              <div style="font-size:0.78rem; color:var(--vl-text-muted);">Drag to Rotate • Scroll to Zoom • Right-Drag to Pan • Click 3D Components to Inspect</div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:0.45rem; align-items:center;">
+              <label class="vl-btn vl-btn-outline vl-btn-sm" style="margin:0; cursor:pointer;" title="Preview a local .glb, .gltf, .obj, or .stl file">
+                Load GLB/OBJ/STL
+                <input type="file" id="three-local-file" accept=".glb,.gltf,.obj,.stl" style="display:none;">
+              </label>
+              <button type="button" id="three-restore-workbench" class="vl-btn vl-btn-outline vl-btn-sm" style="display:none;">Restore Bench</button>
+              <button type="button" id="btn-open-aframe-vr" class="vl-btn vl-btn-orange vl-btn-sm">Open A-Frame 3D Room</button>
+            </div>
+          </div>
+
+          <div class="three-canvas-wrap">
+            <canvas id="three-lab-canvas"></canvas>
+
+            <div class="three-overlay-controls">
+              <button type="button" id="three-zoom-in" class="three-overlay-btn" title="Zoom In">＋ Zoom</button>
+              <button type="button" id="three-zoom-out" class="three-overlay-btn" title="Zoom Out">－ Zoom</button>
+              <button type="button" id="three-toggle-labels" class="three-overlay-btn">Hide Labels</button>
+              <button type="button" id="three-reset-cam" class="three-overlay-btn">Reset Camera</button>
+            </div>
+
+            <div class="three-angle-bar">
+              <button type="button" class="three-overlay-btn active" data-cam-preset="overview">Overview</button>
+              <button type="button" class="three-overlay-btn" data-cam-preset="breadboard">Breadboard Close-Up</button>
+              <button type="button" class="three-overlay-btn" data-cam-preset="top">Top-Down</button>
+              <button type="button" class="three-overlay-btn" data-cam-preset="simulator">ECG &amp; Supply</button>
+              <button type="button" class="three-overlay-btn" data-cam-preset="side">Side Angle</button>
+            </div>
+          </div>
+
+          <div class="three-inspector-bar">
+            <div class="hotspot-pills">
+              <strong style="font-size:0.78rem; color:var(--vl-text-secondary); align-self:center;">Inspect Component:</strong>
+              <button type="button" class="hotspot-pill active" data-comp="inamp">3-Op-Amp Breadboard</button>
+              <button type="button" class="hotspot-pill" data-comp="psu">DC Power Supply</button>
+              <button type="button" class="hotspot-pill" data-comp="ecg_sim">ECG Simulator</button>
+              <button type="button" class="hotspot-pill" data-comp="leads">RA/LA/RL Leads</button>
+              <button type="button" class="hotspot-pill" data-comp="a1_a2">Buffers A₁ &amp; A₂</button>
+              <button type="button" class="hotspot-pill" data-comp="rg_knob">Rg Gain Knob</button>
+              <button type="button" class="hotspot-pill" data-comp="a3">Subtractor A₃</button>
+              <button type="button" class="hotspot-pill" data-comp="vout">Vout Terminal</button>
+            </div>
+            <div class="hotspot-detail">
+              <div>
+                <div id="hotspot-title" style="font-weight:700; color:var(--vl-blue-dark);"></div>
+                <div id="hotspot-desc" style="color:var(--vl-text-secondary); font-size:0.83rem;"></div>
+              </div>
+              <div id="hotspot-spec" style="font-family:var(--font-mono); font-size:0.8rem; font-weight:700; color:var(--vl-orange-dark);"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- B, C, D, F: CONTROLS + 4-TRACE OSCILLOSCOPE -->
+        <div class="sim-main-grid">
+
+          <!-- Left Column: Generator, Instrumentation Amplifier & Filter Controls -->
+          <div>
+            <!-- B. ECG Signal Generator -->
+            <div class="sim-panel">
+              <div class="sim-panel-title">
+                <span>B. ECG Signal Generator</span>
+                <span class="vl-badge vl-badge-blue">Lead II</span>
+              </div>
+
+              <div class="ctrl-group">
+                <div class="ctrl-label-row">
+                  <span>Input ECG Amplitude (V_in)</span>
+                  <span class="ctrl-val-mono">mV</span>
+                </div>
+                <div class="ctrl-slider-row">
+                  <input type="range" id="input-Vin" class="ctrl-range" min="0.2" max="5.0" step="0.1" value="1.0">
+                  <input type="number" id="input-Vin-num" class="ctrl-num" min="0.2" max="10.0" step="0.1" value="1.0">
+                </div>
+              </div>
+
+              <div class="ctrl-group">
+                <div class="ctrl-label-row">
+                  <span>Heart Rate / Frequency</span>
+                  <span id="sim-bpm-val" class="ctrl-val-mono">72 BPM (1.20 Hz)</span>
+                </div>
+                <input type="range" id="sim-bpm" class="ctrl-range" style="width:100%;" min="40" max="180" step="1" value="72">
+              </div>
+
+              <div class="ctrl-group">
+                <div class="ctrl-label-row">
+                  <span>Differential Noise (Drift + EMG)</span>
+                  <span id="sim-noise-val" class="ctrl-val-mono">45%</span>
+                </div>
+                <input type="range" id="sim-noise-level" class="ctrl-range" style="width:100%;" min="0" max="150" step="5" value="45">
+              </div>
+
+              <div class="ctrl-group">
+                <div class="ctrl-label-row">
+                  <span>Common-Mode Noise (V_cm)</span>
+                  <span class="ctrl-val-mono">V peak</span>
+                </div>
+                <div class="ctrl-slider-row">
+                  <input type="range" id="input-Vcm" class="ctrl-range" min="0.0" max="3.0" step="0.1" value="1.0">
+                  <input type="number" id="input-Vcm-num" class="ctrl-num" min="0.0" max="5.0" step="0.1" value="1.0">
+                </div>
+              </div>
+
+              <div class="ctrl-group" style="margin-bottom:0;">
+                <div class="ctrl-label-row">
+                  <span>AC Mains Line Frequency</span>
+                </div>
+                <select id="sim-line-freq" class="ctrl-select">
+                  <option value="50" selected>50 Hz (India / Europe / Asia)</option>
+                  <option value="60">60 Hz (North America)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- C. 3-Op-Amp Instrumentation Amplifier -->
+            <div class="sim-panel">
+              <div class="sim-panel-title">
+                <span>C. 3-Op-Amp Instrumentation Amplifier</span>
+                <span class="vl-badge vl-badge-orange">Gain Stage</span>
+              </div>
+
+              <div class="preset-row">
+                <button type="button" id="preset-default" class="preset-chip active">G = 21</button>
+                <button type="button" id="preset-medium" class="preset-chip">G = 101</button>
+                <button type="button" id="preset-high" class="preset-chip">G = 505</button>
+                <button type="button" id="preset-ad620" class="preset-chip">AD620 (G≈100)</button>
+              </div>
+
+              <div class="ctrl-group">
+                <div class="ctrl-label-row">
+                  <span>Target Overall Gain (G)</span>
+                  <span class="ctrl-val-mono">× (V/V)</span>
+                </div>
+                <div class="ctrl-slider-row">
+                  <input type="range" id="input-Gain" class="ctrl-range" min="2" max="1000" step="1" value="21">
+                  <input type="number" id="input-Gain-num" class="ctrl-num" min="2" max="2000" step="1" value="21">
+                </div>
+              </div>
+
+              <div class="ctrl-group">
+                <div class="ctrl-label-row">
+                  <span>Gain Resistor (R_g)</span>
+                  <span class="ctrl-val-mono">Ω</span>
+                </div>
+                <div class="ctrl-slider-row">
+                  <input type="range" id="input-Rg" class="ctrl-range" min="20" max="10000" step="10" value="1000">
+                  <input type="number" id="input-Rg-num" class="ctrl-num" min="20" max="50000" step="10" value="1000">
+                </div>
+              </div>
+
+              <div class="ctrl-group">
+                <div class="ctrl-label-row">
+                  <span>Feedback Resistor (R)</span>
+                  <span class="ctrl-val-mono">kΩ</span>
+                </div>
+                <div class="ctrl-slider-row">
+                  <input type="range" id="input-R" class="ctrl-range" min="1" max="50" step="0.5" value="10">
+                  <input type="number" id="input-R-num" class="ctrl-num" min="1" max="100" step="0.5" value="10">
+                </div>
+              </div>
+
+              <div class="vl-grid-2" style="gap:0.6rem;">
+                <div class="ctrl-group">
+                  <div class="ctrl-label-row"><span>R₂ (kΩ)</span></div>
+                  <div class="ctrl-slider-row">
+                    <input type="range" id="input-R2" class="ctrl-range" min="1" max="100" step="1" value="10">
+                    <input type="number" id="input-R2-num" class="ctrl-num" style="width:58px;" min="1" max="100" step="1" value="10">
+                  </div>
+                </div>
+                <div class="ctrl-group">
+                  <div class="ctrl-label-row"><span>R₃ (kΩ)</span></div>
+                  <div class="ctrl-slider-row">
+                    <input type="range" id="input-R3" class="ctrl-range" min="1" max="100" step="1" value="10">
+                    <input type="number" id="input-R3-num" class="ctrl-num" style="width:58px;" min="1" max="200" step="1" value="10">
+                  </div>
+                </div>
+              </div>
+
+              <div class="ctrl-group">
+                <div class="ctrl-label-row">
+                  <span>Resistor Tolerance Mismatch (ΔR/R)</span>
+                  <span class="ctrl-val-mono">%</span>
+                </div>
+                <div class="ctrl-slider-row">
+                  <input type="range" id="input-tolerance" class="ctrl-range" min="0.01" max="2.0" step="0.01" value="0.1">
+                  <input type="number" id="input-tolerance-num" class="ctrl-num" min="0.01" max="5.0" step="0.01" value="0.1">
+                </div>
+              </div>
+
+              <div class="ctrl-group" style="margin-bottom:0.75rem;">
+                <div class="ctrl-label-row"><span>Op-Amp Supply Rails (±Vcc)</span></div>
+                <select id="input-Vsupply-select" class="ctrl-select">
+                  <option value="9">±9.0 V (Battery / Lab Supply)</option>
+                  <option value="12" selected>±12.0 V (Standard Dual Supply)</option>
+                  <option value="15">±15.0 V (High Headroom)</option>
+                </select>
+              </div>
+
+              <!-- Live Theoretical Gain & Assumptions -->
+              <div id="sim-gain-equation-live" class="vl-math-box" style="margin:0; font-size:0.84rem;"></div>
+              <div style="font-size:0.75rem; color:var(--vl-text-muted); margin-top:0.5rem; line-height:1.45;">
+                <strong>Assumptions:</strong> Ideal op-amps ($Z_{in} \to \infty$, GBWP $= 1\text{ MHz}$); matched Stage 1 resistors $R_1 = R_4 = R$; Stage 2 resistor mismatch $\epsilon = \Delta R/R$; rail saturation at $\pm(|V_{cc}| - 1.2\text{ V})$.
+              </div>
+            </div>
+
+            <!-- F. Filter Demonstration Controls -->
+            <div class="sim-panel">
+              <div class="sim-panel-title">
+                <span>F. Signal Conditioning Filters</span>
+                <span class="vl-badge vl-badge-green">Active DSP</span>
+              </div>
+
+              <div class="ctrl-group">
+                <div class="ctrl-label-row"><span>High-Pass Filter (Removes Drift / DC)</span></div>
+                <select id="sim-hpf-select" class="ctrl-select">
+                  <option value="0">Off (DC Coupled)</option>
+                  <option value="0.05">0.05 Hz (Diagnostic ECG)</option>
+                  <option value="0.5" selected>0.5 Hz (Monitoring Standard)</option>
+                  <option value="1.0">1.0 Hz (Strong Drift Suppression)</option>
+                </select>
+              </div>
+
+              <div class="ctrl-group">
+                <div class="ctrl-label-row"><span>Low-Pass Filter (2nd-Order Butterworth)</span></div>
+                <select id="sim-lpf-select" class="ctrl-select">
+                  <option value="0">Off (Full Bandwidth)</option>
+                  <option value="40" selected>40 Hz (Monitoring / EMG Rejection)</option>
+                  <option value="100">100 Hz (Extended Clinical)</option>
+                  <option value="150">150 Hz (Diagnostic AHA Standard)</option>
+                </select>
+              </div>
+
+              <label style="display:flex; align-items:center; justify-content:space-between; font-size:0.85rem; font-weight:600; cursor:pointer;">
+                <span>50 / 60 Hz Power-Line Notch Filter (Q = 10)</span>
+                <input type="checkbox" id="sim-notch-toggle" checked style="width:16px; height:16px; accent-color:var(--vl-orange);">
+              </label>
+            </div>
+          </div>
+
+          <!-- Right Column: 4-Trace Oscilloscope + Noise Rejection + Frequency Plots -->
+          <div>
+            <!-- D. Real-Time Waveform Visualization -->
+            <div class="scope-card">
+              <div class="scope-toolbar">
+                <div>
+                  <strong style="color:var(--vl-blue-dark); font-size:0.98rem;">D. Real-Time 4-Channel ECG Oscilloscope</strong>
+                </div>
+                <div style="display:flex; align-items:center; gap:0.5rem;">
+                  <label for="scope-display-mode" style="font-size:0.78rem; font-weight:600;">View:</label>
+                  <select id="scope-display-mode" class="ctrl-select" style="width:auto; padding:0.25rem 0.5rem;">
+                    <option value="stacked" selected>Stacked 4-Channel</option>
+                    <option value="overlay">Normalized Overlay</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="trace-legend-bar" style="margin-bottom:0.7rem;">
+                <label class="trace-toggle-pill">
+                  <input type="checkbox" id="trace-toggle-clean" checked>
+                  <span class="trace-dot" style="background:#38bdf8;"></span> 1. Original ECG Input
+                </label>
+                <label class="trace-toggle-pill">
+                  <input type="checkbox" id="trace-toggle-noisy" checked>
+                  <span class="trace-dot" style="background:#f59e0b;"></span> 2. Noisy ECG Input
+                </label>
+                <label class="trace-toggle-pill">
+                  <input type="checkbox" id="trace-toggle-amp" checked>
+                  <span class="trace-dot" style="background:#c084fc;"></span> 3. Amplified Output (Pre-Filter)
+                </label>
+                <label class="trace-toggle-pill">
+                  <input type="checkbox" id="trace-toggle-filt" checked>
+                  <span class="trace-dot" style="background:#10b981;"></span> 4. Filtered ECG Output
+                </label>
+              </div>
+
+              <div class="scope-screen-box">
+                <canvas id="sim-scope-canvas"></canvas>
+              </div>
+
+              <div class="telemetry-strip">
+                <div class="telemetry-box">
+                  <div class="telemetry-label">Input ECG Pk-Pk</div>
+                  <div id="tel-in-vpp" class="telemetry-value">1.28 mV</div>
+                </div>
+                <div class="telemetry-box">
+                  <div class="telemetry-label">Filtered Out Pk-Pk</div>
+                  <div id="tel-out-vpp" class="telemetry-value">26.8 mV</div>
+                </div>
+                <div class="telemetry-box">
+                  <div class="telemetry-label">Practical CMRR</div>
+                  <div id="tel-cmrr" class="telemetry-value">94.4 dB</div>
+                </div>
+                <div class="telemetry-box">
+                  <div class="telemetry-label">Filtered Output SNR</div>
+                  <div id="tel-snr-out" class="telemetry-value">28.4 dB</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- E. Noise Rejection Demonstration -->
+            <div class="sim-panel">
+              <div class="sim-panel-title">
+                <span>E. Common-Mode Noise Rejection &amp; SNR Analysis</span>
+                <span class="vl-badge vl-badge-blue">Computed Live</span>
+              </div>
+              <div class="table-responsive" style="margin-bottom:0;">
+                <table class="vl-table" style="font-size:0.84rem;">
+                  <tbody>
+                    <tr>
+                      <td><strong>Input Common-Mode Noise ($V_{cm}$)</strong></td>
+                      <td id="nr-in-vcm" style="font-family:var(--font-mono);">1.00 V pk</td>
+                      <td><strong>Residual Output CM Noise ($V_{cm,out}$)</strong></td>
+                      <td id="nr-out-vcm" style="font-family:var(--font-mono); color:var(--vl-green); font-weight:700;">0.400 mV</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Practical CMRR</strong></td>
+                      <td id="nr-cmrr" style="font-family:var(--font-mono);">94.4 dB</td>
+                      <td><strong>Input Environment SNR</strong></td>
+                      <td id="nr-snr-in" style="font-family:var(--font-mono); color:var(--vl-red);">-58.2 dB</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Output SNR (Pre-Filter In-Amp)</strong></td>
+                      <td id="nr-snr-pre" style="font-family:var(--font-mono);">14.2 dB</td>
+                      <td><strong>Output SNR (Post-Filter) / Net Gain</strong></td>
+                      <td style="font-family:var(--font-mono);"><span id="nr-snr-post">28.4 dB</span> (<strong id="nr-snr-gain" style="color:var(--vl-green);">+86.6 dB</strong>)</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Filter & CMRR Frequency Response Plots -->
+            <div class="vl-grid-2">
+              <div class="sim-panel" style="margin-bottom:0;">
+                <div class="sim-panel-title"><span>System Frequency Response (Bode)</span></div>
+                <div style="height:210px; position:relative;">
+                  <canvas id="bode-chart-canvas"></canvas>
+                </div>
+              </div>
+              <div class="sim-panel" style="margin-bottom:0;">
+                <div class="sim-panel-title"><span>CMRR vs. Frequency Curve</span></div>
+                <div style="height:210px; position:relative;">
+                  <canvas id="cmrr-chart-canvas"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- G. SIMULATION RESULTS & OBSERVATION LOG -->
+        <div class="vl-card" style="border-top:3px solid var(--vl-blue);">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem;">
+            <h3 class="vl-h3" style="margin:0;">G. Simulation Results &amp; Observation Summary</h3>
+            <button type="button" id="sim-btn-reset-again" class="vl-btn vl-btn-orange">↺ Reset and Run Again</button>
+          </div>
+
+          <div class="table-responsive">
+            <table class="vl-table">
+              <tbody>
+                <tr>
+                  <th style="width:24%; background:#f1f5f9; color:var(--vl-blue-dark);">Input Voltage ($V_{in}$)</th>
+                  <td id="res-in-v" style="font-family:var(--font-mono);">1.00 mV pk</td>
+                  <th style="width:24%; background:#f1f5f9; color:var(--vl-blue-dark);">Output Voltage ($V_{out}$)</th>
+                  <td id="res-out-v" style="font-family:var(--font-mono);">21.00 mV</td>
+                </tr>
+                <tr>
+                  <th style="background:#f1f5f9; color:var(--vl-blue-dark);">Amplifier Gain ($G$)</th>
+                  <td id="res-gain" style="font-family:var(--font-mono);">21.00× (26.44 dB)</td>
+                  <th style="background:#f1f5f9; color:var(--vl-blue-dark);">CMRR</th>
+                  <td id="res-cmrr" style="font-family:var(--font-mono);">94.4 dB</td>
+                </tr>
+                <tr>
+                  <th style="background:#f1f5f9; color:var(--vl-blue-dark);">Noise Reduction</th>
+                  <td id="res-noise-red" style="font-family:var(--font-mono);">99.96%</td>
+                  <th style="background:#f1f5f9; color:var(--vl-blue-dark);">Waveform Comparison</th>
+                  <td id="res-wf-comp" style="font-family:var(--font-mono);">—</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="vl-notice vl-notice-info" style="margin-bottom:1.25rem;">
+            <strong>Final Observations (Live Analysis):</strong>
+            <ul id="res-final-obs" class="vl-list" style="margin-top:0.4rem; margin-bottom:0;"></ul>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.65rem;">
+            <h4 class="vl-h4" style="margin:0;">Recorded Experimental Observation Table</h4>
+            <button type="button" id="btn-clear-obs" class="vl-btn vl-btn-outline vl-btn-sm">Clear Table</button>
+          </div>
+          <div class="table-responsive" style="margin-bottom:0;">
+            <table class="vl-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Rg</th>
+                  <th>Total Gain (G)</th>
+                  <th>Vin (pk)</th>
+                  <th>Vout (pk)</th>
+                  <th>CMRR</th>
+                  <th>Post-Filter SNR</th>
+                </tr>
+              </thead>
+              <tbody id="sim-obs-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="vl-section-footer">
+          <button type="button" class="vl-btn vl-btn-outline" data-goto-section="procedure">← Previous: Procedure</button>
+          <button type="button" class="vl-btn vl-btn-primary" data-goto-section="posttest">Next: Posttest →</button>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           6. POSTTEST
+           ================================================================ -->
+      <section class="vl-section" id="section-posttest">
+        <div class="vl-section-header">
+          <h1 class="vl-section-title">Posttest</h1>
+          <span class="vl-section-tag">Module 6 of 8</span>
+        </div>
+
+        <div class="vl-notice vl-notice-info">
+          <strong>Post-Experiment Evaluation:</strong> Complete all 10 questions to assess your understanding of instrumentation amplifier gain, CMRR, filtering, saturation, and ECG extraction. Passing threshold: <strong>60% (6 out of 10 correct)</strong>.
+        </div>
+
+        <div id="posttest-container"></div>
+
+        <div class="vl-section-footer">
+          <button type="button" class="vl-btn vl-btn-outline" data-goto-section="simulation">← Previous: Simulation</button>
+          <button type="button" class="vl-btn vl-btn-primary" data-goto-section="references">Next: References →</button>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           7. REFERENCES
+           ================================================================ -->
+      <section class="vl-section" id="section-references">
+        <div class="vl-section-header">
+          <h1 class="vl-section-title">References</h1>
+          <span class="vl-section-tag">Module 7 of 8</span>
+        </div>
+
+        <p>Authoritative textbooks, operational amplifier datasheets, standards, and biomedical signal repositories referenced in this Virtual Laboratory:</p>
+
+        <div class="table-responsive">
+          <table class="vl-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Category</th>
+                <th>Title &amp; Author / Publisher</th>
+                <th>Resource Link</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>[1]</td>
+                <td>Biomedical Textbook</td>
+                <td>John G. Webster, <em>Medical Instrumentation: Application and Design</em>, 4th Edition, John Wiley &amp; Sons (Chapters 5 &amp; 6: Biopotential Electrodes &amp; Amplifiers).</td>
+                <td><a href="https://www.wiley.com/" target="_blank" rel="noopener noreferrer">Wiley Reference</a></td>
+              </tr>
+              <tr>
+                <td>[2]</td>
+                <td>Instrumentation Amplifier Theory</td>
+                <td>Sergio Franco, <em>Design with Operational Amplifiers and Analog Integrated Circuits</em>, 4th Edition, McGraw-Hill.</td>
+                <td><a href="https://www.mheducation.com/" target="_blank" rel="noopener noreferrer">McGraw-Hill</a></td>
+              </tr>
+              <tr>
+                <td>[3]</td>
+                <td>Analog Microelectronics</td>
+                <td>Adel S. Sedra &amp; Kenneth C. Smith, <em>Microelectronic Circuits</em>, 8th Edition, Oxford University Press.</td>
+                <td><a href="https://global.oup.com/" target="_blank" rel="noopener noreferrer">Oxford Univ. Press</a></td>
+              </tr>
+              <tr>
+                <td>[4]</td>
+                <td>Electronic Devices</td>
+                <td>Robert L. Boylestad &amp; Louis Nashelsky, <em>Electronic Devices and Circuit Theory</em>, 11th Edition, Pearson.</td>
+                <td><a href="https://www.pearson.com/" target="_blank" rel="noopener noreferrer">Pearson</a></td>
+              </tr>
+              <tr>
+                <td>[5]</td>
+                <td>Op-Amp / In-Amp Datasheet</td>
+                <td>Analog Devices Inc., <em>AD620: Low Cost, Low Power Instrumentation Amplifier Datasheet</em> (Rev. H).</td>
+                <td><a href="https://www.analog.com/en/products/ad620.html" target="_blank" rel="noopener noreferrer">Analog Devices AD620</a></td>
+              </tr>
+              <tr>
+                <td>[6]</td>
+                <td>Op-Amp / In-Amp Datasheet</td>
+                <td>Texas Instruments Inc., <em>INA128 / INA129: Precision, Low Power Instrumentation Amplifiers</em>.</td>
+                <td><a href="https://www.ti.com/product/INA128" target="_blank" rel="noopener noreferrer">TI INA128</a></td>
+              </tr>
+              <tr>
+                <td>[7]</td>
+                <td>ECG Front-End IC</td>
+                <td>Analog Devices Inc., <em>AD8232: Single-Lead, Heart Rate Monitor Front End</em>.</td>
+                <td><a href="https://www.analog.com/en/products/ad8232.html" target="_blank" rel="noopener noreferrer">Analog Devices AD8232</a></td>
+              </tr>
+              <tr>
+                <td>[8]</td>
+                <td>IEEE Academic Resources</td>
+                <td>IEEE Xplore Digital Library — <em>IEEE Transactions on Biomedical Circuits and Systems</em> &amp; <em>Biomedical Engineering</em> (Biopotential Acquisition &amp; Right-Leg Drive).</td>
+                <td><a href="https://ieeexplore.ieee.org/" target="_blank" rel="noopener noreferrer">IEEE Xplore</a></td>
+              </tr>
+              <tr>
+                <td>[9]</td>
+                <td>ECG Signal Database</td>
+                <td>MIT-BIH / PhysioNet — Clinical ECG Waveform Benchmarks &amp; ANSI/AAMI EC11 Diagnostic Bandwidth Standards.</td>
+                <td><a href="https://physionet.org/" target="_blank" rel="noopener noreferrer">PhysioNet</a></td>
+              </tr>
+              <tr>
+                <td>[10]</td>
+                <td>Virtual Labs Portal</td>
+                <td>Virtual Labs — An MoE Government of India Initiative &amp; Reference 3D ECG Lab Scene.</td>
+                <td><a href="https://www.vlab.co.in/" target="_blank" rel="noopener noreferrer">vlab.co.in</a> &nbsp;|&nbsp; <a href="https://sakshichaturvedi-er.github.io/ECGsignal/" target="_blank" rel="noopener noreferrer">3D Scene</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="vl-section-footer">
+          <button type="button" class="vl-btn vl-btn-outline" data-goto-section="posttest">← Previous: Posttest</button>
+          <button type="button" class="vl-btn vl-btn-primary" data-goto-section="feedback">Next: Feedback →</button>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           8. FEEDBACK
+           ================================================================ -->
+      <section class="vl-section" id="section-feedback">
+        <div class="vl-section-header">
+          <h1 class="vl-section-title">Feedback</h1>
+          <span class="vl-section-tag">Module 8 of 8</span>
+        </div>
+
+        <div class="vl-card" style="max-width:680px;">
+          <p style="font-size:0.92rem; color:var(--vl-text-secondary);">
+            Please share your feedback on this Virtual Lab experiment to help improve usability, clarity of theory, and simulation accuracy.
+          </p>
+
+          <form id="vl-feedback-form">
+            <div class="vl-form-group">
+              <label class="vl-form-label" for="fb-name">Student Name <span style="color:var(--vl-red);">*</span></label>
+              <input type="text" id="fb-name" class="vl-input" placeholder="Enter your full name" required>
+            </div>
+
+            <div class="vl-form-group">
+              <label class="vl-form-label" for="fb-email">Email Address (Optional)</label>
+              <input type="email" id="fb-email" class="vl-input" placeholder="student@college.edu">
+            </div>
+
+            <div class="vl-form-group">
+              <span class="vl-form-label">Experiment Rating</span>
+              <div class="rating-stars">
+                <label class="rating-chip"><input type="radio" name="fb-rating" value="5" checked> 5 - Excellent</label>
+                <label class="rating-chip"><input type="radio" name="fb-rating" value="4"> 4 - Very Good</label>
+                <label class="rating-chip"><input type="radio" name="fb-rating" value="3"> 3 - Good</label>
+                <label class="rating-chip"><input type="radio" name="fb-rating" value="2"> 2 - Fair</label>
+                <label class="rating-chip"><input type="radio" name="fb-rating" value="1"> 1 - Poor</label>
+              </div>
+            </div>
+
+            <div class="vl-form-group">
+              <label class="vl-form-label" for="fb-experience">Learning Experience</label>
+              <select id="fb-experience" class="vl-select">
+                <option value="Excellent — Clear concepts and realistic simulation">Excellent — Clear concepts and realistic simulation</option>
+                <option value="Good — Helped understand In-Amp gain and CMRR">Good — Helped understand In-Amp gain and CMRR</option>
+                <option value="Satisfactory — Useful for lab preparation">Satisfactory — Useful for lab preparation</option>
+                <option value="Needs Improvement — More guidance needed">Needs Improvement — More guidance needed</option>
+              </select>
+            </div>
+
+            <div class="vl-form-group">
+              <label class="vl-form-label" for="fb-suggestions">Suggestions / Comments</label>
+              <textarea id="fb-suggestions" class="vl-textarea" rows="4" placeholder="Share suggestions on simulation controls, 3D model, or theoretical explanations..."></textarea>
+            </div>
+
+            <button type="submit" class="vl-btn vl-btn-primary">Submit Feedback</button>
+          </form>
+
+          <div id="feedback-confirm-box" style="display:none;">
+            <div class="vl-notice" style="background:var(--vl-green-bg); border-color:#8fd1a2; border-left-color:var(--vl-green); color:#0e5824;">
+              <h4 style="margin:0 0 0.4rem;">Thank You for Your Feedback!</h4>
+              <div id="fb-confirm-summary" style="font-size:0.88rem; margin-bottom:0.65rem;"></div>
+              <div style="font-size:0.8rem; color:#1e4620;">
+                <strong>Note:</strong> No backend database is configured in this static Virtual Lab; your feedback is confirmed in this browser session only and is not transmitted to a remote server.
+              </div>
+            </div>
+            <button type="button" id="feedback-another-btn" class="vl-btn vl-btn-outline">Submit Another Response</button>
+          </div>
+        </div>
+
+        <div class="vl-section-footer">
+          <button type="button" class="vl-btn vl-btn-outline" data-goto-section="references">← Previous: References</button>
+          <button type="button" class="vl-btn vl-btn-orange" data-goto-section="simulation">Return to Simulation</button>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- A-Frame VR Room Modal (Integrates original https://sakshichaturvedi-er.github.io/ECGsignal/ 3D scene) -->
+  <div class="vl-modal-overlay" id="aframe-vr-modal">
+    <div class="vl-modal-card">
+      <div class="vl-modal-header">
+        <strong>Original A-Frame 3D Virtual Lab Room (ECGsignal)</strong>
+        <button type="button" id="btn-close-aframe-vr" class="vl-btn vl-btn-orange vl-btn-sm">✕ Close</button>
+      </div>
+      <iframe id="aframe-vr-iframe" title="Original A-Frame 3D ECG Virtual Lab" style="flex:1; border:none; width:100%;"></iframe>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="vl-footer">
+    <div>
+      <strong>Virtual Lab:</strong> Design and Analysis of an Instrumentation Amplifier for ECG Signal Extraction
+    </div>
+    <div>
+      Biomedical Instrumentation &amp; Analog Electronics • Educational Simulation
+    </div>
+  </footer>
+
+  <!-- Application Modules -->
+  <script src="js/circuit-diagram.js"></script>
+  <script src="js/calculator.js"></script>
+  <script src="js/three-lab-viewer.js"></script>
+  <script src="js/ecg-simulator.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/quizzes.js"></script>
+  <script src="js/export-utils.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>
